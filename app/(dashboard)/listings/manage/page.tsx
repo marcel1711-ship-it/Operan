@@ -122,6 +122,8 @@ type Listing = {
   terms_summary: string | null;
   updated_at: string | null;
   external_calendar_url: string | null;
+  security_deposit_enabled: boolean;
+  security_deposit_amount: number;
 };
 
 type Tab = 'basic' | 'pricing' | 'deposit' | 'availability' | 'rules' | 'website';
@@ -176,6 +178,8 @@ function defaultForm(): Partial<Listing> {
     meeting_instructions: '', customer_instructions: '',
     cancellation_policy_text: '', terms_summary: '',
     external_calendar_url: null,
+    security_deposit_enabled: false,
+    security_deposit_amount: 0,
     price_per_hour: 0, price_half_day: 0, price_full_day: 0,
     deposit_amount: 0, booking_durations: [], sort_order: 0,
   };
@@ -986,6 +990,23 @@ export default function ListingsPage() {
                     onChange={(e) => setForm({ ...form, service_fee_fixed_amount: parseFloat(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
                 </div>
               )}
+              <div className="border-t border-border pt-4 mt-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-xs font-medium text-foreground">Security Deposit</Label>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">Pre-authorize an amount on the customer&apos;s card without charging. Released automatically if no damage claim.</p>
+                  </div>
+                  <Switch checked={form.security_deposit_enabled ?? false} onCheckedChange={(v) => setForm({ ...form, security_deposit_enabled: v })} />
+                </div>
+                {form.security_deposit_enabled && (
+                  <div className="space-y-1.5 mt-3">
+                    <Label className="text-xs font-medium text-muted-foreground">Deposit Amount ($)</Label>
+                    <Input type="number" min="0" step="50" value={form.security_deposit_amount ?? 0}
+                      onChange={(e) => setForm({ ...form, security_deposit_amount: parseFloat(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
+                    <p className="text-[10px] text-muted-foreground">This amount will be held (not charged) on the customer&apos;s card for up to 7 days. No Stripe fees unless you capture it.</p>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
