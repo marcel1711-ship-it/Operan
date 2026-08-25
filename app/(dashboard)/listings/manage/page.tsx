@@ -124,6 +124,11 @@ type Listing = {
   external_calendar_url: string | null;
   security_deposit_enabled: boolean;
   security_deposit_amount: number;
+  captain_fee_enabled: boolean;
+  captain_fee_amount: number;
+  captain_fee_type: string;
+  fuel_included: boolean;
+  fuel_estimate: number;
 };
 
 type Tab = 'basic' | 'pricing' | 'deposit' | 'availability' | 'rules' | 'website';
@@ -180,6 +185,11 @@ function defaultForm(): Partial<Listing> {
     external_calendar_url: null,
     security_deposit_enabled: false,
     security_deposit_amount: 0,
+    captain_fee_enabled: false,
+    captain_fee_amount: 0,
+    captain_fee_type: 'per_trip',
+    fuel_included: true,
+    fuel_estimate: 0,
     price_per_hour: 0, price_half_day: 0, price_full_day: 0,
     deposit_amount: 0, booking_durations: [], sort_order: 0,
   };
@@ -990,6 +1000,51 @@ export default function ListingsPage() {
                     onChange={(e) => setForm({ ...form, service_fee_fixed_amount: parseFloat(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
                 </div>
               )}
+              <div className="border-t border-border pt-4 mt-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-xs font-medium text-foreground">Captain Fee</Label>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">Add an optional captain fee as a separate line item. Not included in deposit calculation.</p>
+                  </div>
+                  <Switch checked={form.captain_fee_enabled ?? false} onCheckedChange={(v) => setForm({ ...form, captain_fee_enabled: v })} />
+                </div>
+                {form.captain_fee_enabled && (
+                  <div className="grid grid-cols-2 gap-3 mt-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-muted-foreground">Captain Fee ($)</Label>
+                      <Input type="number" min="0" step="25" value={form.captain_fee_amount ?? 0}
+                        onChange={(e) => setForm({ ...form, captain_fee_amount: parseFloat(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-muted-foreground">Fee Type</Label>
+                      <Select value={form.captain_fee_type || 'per_trip'} onValueChange={(v) => setForm({ ...form, captain_fee_type: v })}>
+                        <SelectTrigger className="bg-[var(--card-bg)]"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="per_trip">Per Trip</SelectItem>
+                          <SelectItem value="per_hour">Per Hour</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="border-t border-border pt-4 mt-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-xs font-medium text-foreground">Fuel</Label>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">Toggle off if fuel is not included. You can set an estimated cost for the customer to see.</p>
+                  </div>
+                  <Switch checked={form.fuel_included ?? true} onCheckedChange={(v) => setForm({ ...form, fuel_included: v })} />
+                </div>
+                {!form.fuel_included && (
+                  <div className="space-y-1.5 mt-3">
+                    <Label className="text-xs font-medium text-muted-foreground">Estimated Fuel Cost ($)</Label>
+                    <Input type="number" min="0" step="25" value={form.fuel_estimate ?? 0}
+                      onChange={(e) => setForm({ ...form, fuel_estimate: parseFloat(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
+                    <p className="text-[10px] text-muted-foreground">Shown as an estimate to the customer. Actual cost may vary based on usage.</p>
+                  </div>
+                )}
+              </div>
               <div className="border-t border-border pt-4 mt-4">
                 <div className="flex items-center justify-between">
                   <div>
