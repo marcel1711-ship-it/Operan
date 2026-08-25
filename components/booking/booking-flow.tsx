@@ -46,6 +46,13 @@ export type BookingListing = {
   instant_booking: boolean; requires_approval: boolean;
   maximum_advance_days: number;
   minimum_notice_hours: number;
+  captain_fee_enabled: boolean;
+  captain_fee_amount: number;
+  captain_fee_type: string;
+  fuel_included: boolean;
+  fuel_estimate: number;
+  security_deposit_enabled: boolean;
+  security_deposit_amount: number;
 };
 
 export type BookingPricingOption = {
@@ -384,7 +391,7 @@ export function BookingFlow({
       {/* Step: Package selection */}
       {step === 'package' && (
         <>
-          <h3 className="text-base font-bold text-foreground">Choose Your Experience</h3>
+          <h3 className="text-base font-bold text-foreground">Choose Your Charter</h3>
           {pricingOptions.length === 0 ? (
             <p className="text-sm text-muted-foreground">No booking options available for this listing.</p>
           ) : (
@@ -436,7 +443,13 @@ export function BookingFlow({
                   {price.guest_adjustment > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Additional guests</span><span className="font-medium text-foreground">{formatCurrency(price.guest_adjustment, price.currency)}</span></div>}
                   {price.service_fee_amount > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Service fee</span><span className="font-medium text-foreground">{formatCurrency(price.service_fee_amount, price.currency)}</span></div>}
                   {price.tax_amount > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Tax</span><span className="font-medium text-foreground">{formatCurrency(price.tax_amount, price.currency)}</span></div>}
-                  <div className="flex justify-between border-t border-border pt-1"><span className="font-semibold text-foreground">Total</span><span className="font-bold text-foreground">{formatCurrency(price.total_amount, price.currency)}</span></div>
+                  {listing.captain_fee_enabled && listing.captain_fee_amount > 0 && (
+                    <div className="flex justify-between"><span className="text-muted-foreground">Captain fee{listing.captain_fee_type === 'per_hour' ? ' (per hour)' : ''}</span><span className="font-medium text-foreground">{formatCurrency(listing.captain_fee_amount, price.currency)}</span></div>
+                  )}
+                  {!listing.fuel_included && listing.fuel_estimate > 0 && (
+                    <div className="flex justify-between"><span className="text-muted-foreground">Fuel (estimated)</span><span className="font-medium text-foreground">{formatCurrency(listing.fuel_estimate, price.currency)}</span></div>
+                  )}
+                  <div className="flex justify-between border-t border-border pt-1"><span className="font-semibold text-foreground">Total</span><span className="font-bold text-foreground">{formatCurrency(price.total_amount + (listing.captain_fee_enabled ? listing.captain_fee_amount : 0) + (!listing.fuel_included ? listing.fuel_estimate : 0), price.currency)}</span></div>
                   {price.deposit_amount > 0 && (
                     <div className="flex justify-between"><span className="font-medium" style={{ color: primary }}>Due now</span><span className="font-bold" style={{ color: primary }}>{formatCurrency(price.deposit_amount, price.currency)}</span></div>
                   )}
@@ -571,7 +584,7 @@ export function BookingFlow({
             <button onClick={() => goToStep('details')} className="text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5 inline" /> Back</button>
           </div>
           <div className="space-y-2 rounded-xl bg-secondary/50 p-4 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Experience</span><span className="font-medium text-foreground">{selectedOption?.name}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Charter</span><span className="font-medium text-foreground">{selectedOption?.name}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Date</span><span className="font-medium text-foreground">{selectedDate}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Time</span><span className="font-medium text-foreground">{selectedSlot?.start} - {selectedSlot?.end}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Guests</span><span className="font-medium text-foreground">{guestCount}</span></div>
@@ -579,7 +592,14 @@ export function BookingFlow({
           </div>
           {price && (
             <div className="space-y-1 rounded-xl border border-border p-4 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">Total</span><span className="font-bold text-foreground">{formatCurrency(price.total_amount, price.currency)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Base price</span><span className="font-medium text-foreground">{formatCurrency(price.total_amount, price.currency)}</span></div>
+              {listing.captain_fee_enabled && listing.captain_fee_amount > 0 && (
+                <div className="flex justify-between"><span className="text-muted-foreground">Captain fee{listing.captain_fee_type === 'per_hour' ? ' (per hour)' : ''}</span><span className="font-medium text-foreground">{formatCurrency(listing.captain_fee_amount, price.currency)}</span></div>
+              )}
+              {!listing.fuel_included && listing.fuel_estimate > 0 && (
+                <div className="flex justify-between"><span className="text-muted-foreground">Fuel (estimated)</span><span className="font-medium text-foreground">{formatCurrency(listing.fuel_estimate, price.currency)}</span></div>
+              )}
+              <div className="flex justify-between border-t border-border pt-1"><span className="font-semibold text-foreground">Total</span><span className="font-bold text-foreground">{formatCurrency(price.total_amount + (listing.captain_fee_enabled ? listing.captain_fee_amount : 0) + (!listing.fuel_included ? listing.fuel_estimate : 0), price.currency)}</span></div>
               {price.deposit_amount > 0 ? (
                 <>
                   <div className="flex justify-between"><span className="font-medium" style={{ color: primary }}>Due now</span><span className="font-bold" style={{ color: primary }}>{formatCurrency(price.deposit_amount, price.currency)}</span></div>
@@ -589,6 +609,12 @@ export function BookingFlow({
                 <p className="text-xs text-muted-foreground">{listing.payment_mode === 'request_only' ? 'No payment required — this is a request.' : 'No payment due at this time.'}</p>
               )}
             </div>
+          )}
+          {listing.security_deposit_enabled && listing.security_deposit_amount > 0 && (
+            <p className="text-xs text-muted-foreground flex items-start gap-1.5">
+              <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+              A refundable security deposit of {formatCurrency(listing.security_deposit_amount, price?.currency || listing.currency)} will be held on your card and released after the charter if no damages occur.
+            </p>
           )}
           {listing.cancellation_policy_text && (
             <p className="text-xs text-muted-foreground flex items-start gap-1.5"><Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />{listing.cancellation_policy_text}</p>
