@@ -443,13 +443,21 @@ export function BookingFlow({
                   {price.guest_adjustment > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Additional guests</span><span className="font-medium text-foreground">{formatCurrency(price.guest_adjustment, price.currency)}</span></div>}
                   {price.service_fee_amount > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Service fee</span><span className="font-medium text-foreground">{formatCurrency(price.service_fee_amount, price.currency)}</span></div>}
                   {price.tax_amount > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Tax</span><span className="font-medium text-foreground">{formatCurrency(price.tax_amount, price.currency)}</span></div>}
-                  {listing.captain_fee_enabled && listing.captain_fee_amount > 0 && (
-                    <div className="flex justify-between"><span className="text-muted-foreground">Captain fee{listing.captain_fee_type === 'per_hour' ? ' (per hour)' : ''}</span><span className="font-medium text-foreground">{formatCurrency(listing.captain_fee_amount, price.currency)}</span></div>
-                  )}
-                  {!listing.fuel_included && listing.fuel_estimate > 0 && (
-                    <div className="flex justify-between"><span className="text-muted-foreground">Fuel (estimated)</span><span className="font-medium text-foreground">{formatCurrency(listing.fuel_estimate, price.currency)}</span></div>
-                  )}
-                  <div className="flex justify-between border-t border-border pt-1"><span className="font-semibold text-foreground">Total</span><span className="font-bold text-foreground">{formatCurrency(price.total_amount + (listing.captain_fee_enabled ? listing.captain_fee_amount : 0) + (!listing.fuel_included ? listing.fuel_estimate : 0), price.currency)}</span></div>
+                  {listing.captain_fee_enabled && listing.captain_fee_amount > 0 && (() => {
+                    const hours = selectedOption!.duration_minutes / 60;
+                    const captainTotal = listing.captain_fee_type === 'per_hour' ? listing.captain_fee_amount * hours : listing.captain_fee_amount;
+                    return <div className="flex justify-between"><span className="text-muted-foreground">Captain fee{listing.captain_fee_type === 'per_hour' ? ` (${hours}h)` : ''}</span><span className="font-medium text-foreground">{formatCurrency(captainTotal, price.currency)}</span></div>;
+                  })()}
+                  {!listing.fuel_included && listing.fuel_estimate > 0 && (() => {
+                    const hours = selectedOption!.duration_minutes / 60;
+                    return <div className="flex justify-between"><span className="text-muted-foreground">Fuel (est. {hours}h)</span><span className="font-medium text-foreground">{formatCurrency(listing.fuel_estimate * hours, price.currency)}</span></div>;
+                  })()}
+                  {(() => {
+                    const hours = selectedOption!.duration_minutes / 60;
+                    const captainTotal = listing.captain_fee_enabled ? (listing.captain_fee_type === 'per_hour' ? listing.captain_fee_amount * hours : listing.captain_fee_amount) : 0;
+                    const fuelTotal = !listing.fuel_included ? listing.fuel_estimate * hours : 0;
+                    return <div className="flex justify-between border-t border-border pt-1"><span className="font-semibold text-foreground">Total</span><span className="font-bold text-foreground">{formatCurrency(price.total_amount + captainTotal + fuelTotal, price.currency)}</span></div>;
+                  })()}
                   {price.deposit_amount > 0 && (
                     <div className="flex justify-between"><span className="font-medium" style={{ color: primary }}>Due now</span><span className="font-bold" style={{ color: primary }}>{formatCurrency(price.deposit_amount, price.currency)}</span></div>
                   )}
@@ -593,13 +601,21 @@ export function BookingFlow({
           {price && (
             <div className="space-y-1 rounded-xl border border-border p-4 text-sm">
               <div className="flex justify-between"><span className="text-muted-foreground">Base price</span><span className="font-medium text-foreground">{formatCurrency(price.total_amount, price.currency)}</span></div>
-              {listing.captain_fee_enabled && listing.captain_fee_amount > 0 && (
-                <div className="flex justify-between"><span className="text-muted-foreground">Captain fee{listing.captain_fee_type === 'per_hour' ? ' (per hour)' : ''}</span><span className="font-medium text-foreground">{formatCurrency(listing.captain_fee_amount, price.currency)}</span></div>
-              )}
-              {!listing.fuel_included && listing.fuel_estimate > 0 && (
-                <div className="flex justify-between"><span className="text-muted-foreground">Fuel (estimated)</span><span className="font-medium text-foreground">{formatCurrency(listing.fuel_estimate, price.currency)}</span></div>
-              )}
-              <div className="flex justify-between border-t border-border pt-1"><span className="font-semibold text-foreground">Total</span><span className="font-bold text-foreground">{formatCurrency(price.total_amount + (listing.captain_fee_enabled ? listing.captain_fee_amount : 0) + (!listing.fuel_included ? listing.fuel_estimate : 0), price.currency)}</span></div>
+              {listing.captain_fee_enabled && listing.captain_fee_amount > 0 && (() => {
+                const hours = selectedOption!.duration_minutes / 60;
+                const captainTotal = listing.captain_fee_type === 'per_hour' ? listing.captain_fee_amount * hours : listing.captain_fee_amount;
+                return <div className="flex justify-between"><span className="text-muted-foreground">Captain fee{listing.captain_fee_type === 'per_hour' ? ` (${hours}h)` : ''}</span><span className="font-medium text-foreground">{formatCurrency(captainTotal, price.currency)}</span></div>;
+              })()}
+              {!listing.fuel_included && listing.fuel_estimate > 0 && (() => {
+                const hours = selectedOption!.duration_minutes / 60;
+                return <div className="flex justify-between"><span className="text-muted-foreground">Fuel (est. {hours}h)</span><span className="font-medium text-foreground">{formatCurrency(listing.fuel_estimate * hours, price.currency)}</span></div>;
+              })()}
+              {(() => {
+                const hours = selectedOption!.duration_minutes / 60;
+                const captainTotal = listing.captain_fee_enabled ? (listing.captain_fee_type === 'per_hour' ? listing.captain_fee_amount * hours : listing.captain_fee_amount) : 0;
+                const fuelTotal = !listing.fuel_included ? listing.fuel_estimate * hours : 0;
+                return <div className="flex justify-between border-t border-border pt-1"><span className="font-semibold text-foreground">Total</span><span className="font-bold text-foreground">{formatCurrency(price.total_amount + captainTotal + fuelTotal, price.currency)}</span></div>;
+              })()}
               {price.deposit_amount > 0 ? (
                 <>
                   <div className="flex justify-between"><span className="font-medium" style={{ color: primary }}>Due now</span><span className="font-bold" style={{ color: primary }}>{formatCurrency(price.deposit_amount, price.currency)}</span></div>
