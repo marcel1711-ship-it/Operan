@@ -521,7 +521,7 @@ function WaiverSigningInner() {
             </div>
           )}
         </main>
-        <PoweredByOperan />
+        <PoweredByOperan tenantSlug={tenantSlug} />
       </div>
     </div>
   );

@@ -64,6 +64,7 @@ const ES: Record<string, string> = {
   'Payment redirect failed. Please try again.': 'No se pudo abrir el pago. Inténtalo de nuevo.',
   'Payment setup failed. Please try again or contact the business.': 'No se pudo preparar el pago. Inténtalo de nuevo o contacta con el negocio.',
   'Visit site →': 'Ver web →',
+  'Built': 'Construido en',
   'No charters available right now.': 'No hay salidas disponibles ahora mismo.',
   'No charters available right now': 'No hay salidas disponibles ahora mismo',
   'Check back soon.': 'Vuelve a mirar pronto.',

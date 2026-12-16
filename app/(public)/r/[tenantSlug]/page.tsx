@@ -349,7 +349,7 @@ function TenantLandingPageInner() {
           </svg>
         </a>
       )}
-      <PoweredByOperan />
+      <PoweredByOperan tenantSlug={slug} />
     </div>
   );
 }

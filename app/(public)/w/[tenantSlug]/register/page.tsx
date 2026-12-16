@@ -341,7 +341,7 @@ function GuestRegisterInner() {
               </button>
             </form>
 
-            <PoweredByOperan className="mt-5" />
+            <PoweredByOperan className="mt-5" tenantSlug={tenantSlug} />
           </div>
         </div>
       </div>
