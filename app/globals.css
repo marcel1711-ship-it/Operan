@@ -221,7 +221,32 @@
   .shell-nautium .shadow-card, .shell-nautium .shadow-sm { box-shadow: none !important; }
   .shell-nautium .bg-primary { background-color: #2563eb !important; }
   .shell-nautium .text-primary { color: #2563eb !important; }
-  .shell-nautium header.border-b { background-color: #ffffff !important; }
+  /* Dark surfaces hard-coded in Operan components → Nautium light surfaces */
+  .shell-nautium .bg-\[\#151E2E\], .shell-nautium .bg-\[\#151D2E\], .shell-nautium .bg-\[\#1C2538\],
+  .shell-nautium .bg-\[\#202A40\], .shell-nautium .bg-\[\#0F172A\], .shell-nautium .bg-\[\#0F1524\],
+  .shell-nautium .bg-\[\#1a2236\], .shell-nautium .bg-card, .shell-nautium .bg-popover,
+  .shell-nautium .bg-background { background-color: #ffffff !important; }
+  .shell-nautium .bg-accent, .shell-nautium .bg-secondary, .shell-nautium .bg-muted,
+  .shell-nautium .bg-white\/\[0\.02\], .shell-nautium .bg-white\/\[0\.03\], .shell-nautium .bg-white\/\[0\.04\] { background-color: #f3f4f6 !important; }
+  .shell-nautium .border-white\/\[0\.06\], .shell-nautium .border-white\/\[0\.07\], .shell-nautium .border-white\/\[0\.08\] { border-color: #e5e7eb !important; }
+  .shell-nautium .text-card-foreground, .shell-nautium .text-popover-foreground, .shell-nautium .text-foreground { color: #111827 !important; }
+  .shell-nautium .text-muted-foreground { color: #6b7280 !important; }
+  .shell-nautium .text-white\/30, .shell-nautium .text-white\/40, .shell-nautium .text-white\/50,
+  .shell-nautium .text-white\/60, .shell-nautium .text-white\/70 { color: #6b7280 !important; }
+  .shell-nautium .shadow-card { box-shadow: none !important; }
+  .shell-nautium .hover-lift:hover { transform: none !important; }
+
+  /* Nautium already shows the section title and tabs: hide Operan's page title bar
+     but keep its action buttons (New listing, Save…) aligned to the right */
+  .shell-nautium main > header.border-b, .shell-nautium div > header.border-b {
+    background: transparent !important;
+    border-bottom: 0 !important;
+    padding-top: 12px !important;
+    padding-bottom: 0 !important;
+  }
+  .shell-nautium header.border-b h1,
+  .shell-nautium header.border-b h1 + p,
+  .shell-nautium header.border-b .bg-gradient-to-br { display: none !important; }
 }
 
 @layer utilities {
