@@ -44,7 +44,11 @@ export default function ReservationsPage() {
   const [reservations, setReservations] = useState<NormalizedReservation[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<ViewMode>('list');
+  const [view, setView] = useState<ViewMode>(() => {
+    if (typeof window === 'undefined') return 'list';
+    const v = new URLSearchParams(window.location.search).get('view');
+    return v === 'calendar' || v === 'departures' ? v : 'list';
+  });
   const [nautiumBlocks, setNautiumBlocks] = useState<CalendarBlock[]>([]);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');

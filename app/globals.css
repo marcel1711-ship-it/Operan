@@ -179,6 +179,21 @@
   .theme-light .bg-muted { background-color: #f1f5f9 !important; }
   .theme-light .border-input { border-color: #e2e8f0 !important; }
   .theme-light input, .theme-light textarea { background-color: #ffffff; color: #0f172a; border-color: #e2e8f0; }
+
+  /* Operan dashboard shown inside Nautium */
+  .shell-nautium {
+    --brand-primary: #0284c7;
+    --brand-hover: #0369a1;
+    --brand-pressed: #075985;
+    --accent-blue-bg: rgba(2, 132, 199, 0.10);
+    --accent-blue-border: rgba(2, 132, 199, 0.30);
+    --focus-ring: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    --app-bg: #f9fafb;
+    --header-bg: #ffffff;
+    --sidebar-bg: #ffffff;
+    --modal-bg: #ffffff;
+  }
+  .shell-nautium body { background-color: #f9fafb; }
 }
 
 @layer utilities {
