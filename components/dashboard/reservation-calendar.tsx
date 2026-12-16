@@ -6,8 +6,19 @@ import { cn } from '@/lib/utils';
 import { getReservationStartDate, getReservationVessel } from '@/lib/reservation-utils';
 import type { NormalizedReservation } from '@/lib/reservation-utils';
 
+export type CalendarBlock = {
+  id: string;
+  start_at: string;
+  end_at: string;
+  reason: string | null;
+  listing_name: string | null;
+  timezone: string | null;
+};
+
 type ReservationCalendarProps = {
   reservations: NormalizedReservation[];
+  // Read-only blocks synced from Nautium (maintenance, owner use, other trips)
+  blocks?: CalendarBlock[];
 };
 
 const DAY_NAMES = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
@@ -39,10 +50,26 @@ function isSameDay(a: Date, b: Date, tz: string = DEFAULT_TZ) {
 }
 
 type TooltipState = {
-  r: NormalizedReservation;
+  r?: NormalizedReservation;
+  b?: CalendarBlock;
   x: number;
   y: number;
 } | null;
+
+function blockLabel(reason: string | null): string {
+  switch (reason) {
+    case 'Maintenance': return 'Maintenance';
+    case 'Owner use': return 'Owner use';
+    case 'Repositioning': return 'Repositioning';
+    default: return 'Not available';
+  }
+}
+
+// Local YYYY-MM-DD of an instant in a time zone
+function localKey(d: Date, tz: string) {
+  const p = getDatePartsInTZ(d, tz);
+  return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+}
 
 function formatTime(iso: string | null, tz: string = DEFAULT_TZ): string {
   if (!iso) return '—';
@@ -67,7 +94,7 @@ function statusLabel(s: string | undefined): { text: string; color: string } {
   }
 }
 
-export function ReservationCalendar({ reservations }: ReservationCalendarProps) {
+export function ReservationCalendar({ reservations, blocks = [] }: ReservationCalendarProps) {
   const today = new Date();
   const [viewDate, setViewDate] = useState(
     new Date(today.getFullYear(), today.getMonth(), 1),
@@ -76,13 +103,13 @@ export function ReservationCalendar({ reservations }: ReservationCalendarProps) 
   const tooltipTimeout = useRef<ReturnType<typeof setTimeout>>();
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const showTooltip = useCallback((r: NormalizedReservation, e: React.MouseEvent) => {
+  const showTooltip = useCallback((item: { r?: NormalizedReservation; b?: CalendarBlock }, e: React.MouseEvent) => {
     clearTimeout(tooltipTimeout.current);
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-    setTooltip({ r, x, y });
+    setTooltip({ ...item, x, y });
   }, []);
 
   const hideTooltip = useCallback(() => {
@@ -123,6 +150,17 @@ export function ReservationCalendar({ reservations }: ReservationCalendarProps) 
     return reservations.filter((r) => {
       const rd = getReservationStartDate(r);
       return rd ? isSameDay(rd, d, r.timezone || DEFAULT_TZ) : false;
+    });
+  }
+
+  function getBlocksForDay(day: number): CalendarBlock[] {
+    const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    return blocks.filter((b) => {
+      const tz = b.timezone || DEFAULT_TZ;
+      const startKey = localKey(new Date(b.start_at), tz);
+      // end is exclusive: a block ending exactly at midnight doesn't cover the next day
+      const endKey = localKey(new Date(new Date(b.end_at).getTime() - 1), tz);
+      return key >= startKey && key <= endKey;
     });
   }
 
@@ -185,6 +223,7 @@ export function ReservationCalendar({ reservations }: ReservationCalendarProps) 
           );
           const isToday = isSameDay(cellDate, today);
           const res = isCurrentMonth ? getResForDay(cell.day) : [];
+          const dayBlocks = isCurrentMonth ? getBlocksForDay(cell.day) : [];
 
           return (
             <div
@@ -205,6 +244,17 @@ export function ReservationCalendar({ reservations }: ReservationCalendarProps) 
                 {cell.day}
               </span>
               <div className="mt-0.5 space-y-0.5">
+                {dayBlocks.map((b) => (
+                  <div
+                    key={`blk-${b.id}`}
+                    className="flex items-center gap-1 rounded px-1 py-0.5 text-[9px] font-medium truncate cursor-default bg-zinc-500/15 text-zinc-400"
+                    onMouseEnter={(e) => showTooltip({ b }, e)}
+                    onMouseLeave={hideTooltip}
+                  >
+                    <span className="shrink-0">🔧</span>
+                    <span className="truncate">{blockLabel(b.reason)}{b.listing_name ? ` · ${b.listing_name}` : ''}</span>
+                  </div>
+                ))}
                 {res.slice(0, 3).map((r) => {
                   const isTT = r.source === 'timetree';
                   return (
@@ -216,7 +266,7 @@ export function ReservationCalendar({ reservations }: ReservationCalendarProps) 
                           ? 'bg-purple-500/15 text-purple-400'
                           : 'bg-[var(--brand-primary)]/10 text-[var(--brand-primary)]'
                       )}
-                      onMouseEnter={(e) => showTooltip(r, e)}
+                      onMouseEnter={(e) => showTooltip({ r }, e)}
                       onMouseLeave={hideTooltip}
                     >
                       <span className="shrink-0">{isTT ? '📅' : '🚢'}</span>
@@ -245,7 +295,17 @@ export function ReservationCalendar({ reservations }: ReservationCalendarProps) 
             top: tooltip.y + 12,
           }}
         >
-          {tooltip.r.source === 'timetree' ? (
+          {tooltip.b ? (
+            <div className="space-y-1">
+              <span className="text-[9px] font-semibold uppercase tracking-wider text-zinc-400">From Nautium · blocked</span>
+              <p className="text-xs font-semibold text-foreground">{blockLabel(tooltip.b.reason)}</p>
+              <div className="space-y-0.5 text-[10px] text-muted-foreground">
+                <p>{formatTime(tooltip.b.start_at, tooltip.b.timezone || DEFAULT_TZ)} – {formatTime(tooltip.b.end_at, tooltip.b.timezone || DEFAULT_TZ)}</p>
+                {tooltip.b.listing_name && <p>Vessel: <span className="text-foreground">{tooltip.b.listing_name}</span></p>}
+                <p>Change it in Nautium.</p>
+              </div>
+            </div>
+          ) : !tooltip.r ? null : tooltip.r.source === 'timetree' ? (
             <div className="space-y-1">
               <div className="flex items-center gap-1.5">
                 <span className="text-[9px] font-semibold uppercase tracking-wider text-purple-400">External</span>

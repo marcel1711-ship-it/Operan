@@ -56,6 +56,7 @@ type ListingBlock = {
   reason: string | null;
   block_type: string;
   notes: string | null;
+  external_source?: string | null;
 };
 
 type FixedStartTime = {
@@ -1220,7 +1221,11 @@ export default function ListingsPage() {
                           <span className="text-muted-foreground ml-2">{new Date(b.start_at).toLocaleString()} — {new Date(b.end_at).toLocaleString()}</span>
                           {b.reason && <span className="text-muted-foreground ml-2">({b.reason})</span>}
                         </div>
-                        <button onClick={() => removeBlock(b.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+                        {b.external_source === 'nautium' ? (
+                          <span className="text-[10px] text-muted-foreground" title="Synced from Nautium. Change it in Nautium.">Nautium</span>
+                        ) : (
+                          <button onClick={() => removeBlock(b.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+                        )}
                       </div>
                     ))}
                   </div>
