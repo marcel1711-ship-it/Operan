@@ -9,8 +9,8 @@ const STEPS = [
   {
     number: '01',
     icon: UserPlus,
-    title: 'Create your account',
-    description: 'Sign up in under a minute. No credit card required. Your 14-day free trial starts immediately.',
+    title: 'Talk to us',
+    description: 'Tell us about your boats in a short call. No monthly fee — you only pay when you get booked.',
     accent: '#14B8A6',
   },
   {
