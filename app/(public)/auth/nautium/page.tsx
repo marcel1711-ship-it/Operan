@@ -6,7 +6,7 @@ import { Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { enableNautiumShell } from '@/lib/shell';
 
-const ALLOWED_NEXT = ['/reservations', '/listings/manage', '/customers', '/dashboard'];
+const ALLOWED_NEXT = ['/reservations', '/listings/manage', '/customers', '/dashboard', '/settings'];
 
 // Landing page for the "Reservas" button in Nautium: exchanges the one-time
 // token for a session and opens the reservations dashboard.

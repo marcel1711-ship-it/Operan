@@ -180,20 +180,48 @@
   .theme-light .border-input { border-color: #e2e8f0 !important; }
   .theme-light input, .theme-light textarea { background-color: #ffffff; color: #0f172a; border-color: #e2e8f0; }
 
-  /* Operan dashboard shown inside Nautium */
+  /* Operan dashboard shown inside Nautium: match Nautium's look
+     (system font, 15px base, blue-600, gray-50 page, white rounded-2xl cards) */
   .shell-nautium {
-    --brand-primary: #0284c7;
-    --brand-hover: #0369a1;
-    --brand-pressed: #075985;
-    --accent-blue-bg: rgba(2, 132, 199, 0.10);
-    --accent-blue-border: rgba(2, 132, 199, 0.30);
-    --focus-ring: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    --brand-primary: #2563eb;
+    --brand-hover: #1d4ed8;
+    --brand-pressed: #1e40af;
+    --brand-blue: #2563eb;
+    --accent-blue: #2563eb;
+    --accent-blue-bg: rgba(37, 99, 235, 0.08);
+    --accent-blue-border: rgba(37, 99, 235, 0.25);
+    --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.15);
     --app-bg: #f9fafb;
+    --panel-bg: #f9fafb;
     --header-bg: #ffffff;
     --sidebar-bg: #ffffff;
     --modal-bg: #ffffff;
+    --card-bg: #ffffff;
+    --elevated-bg: #f3f4f6;
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-muted: #6b7280;
+    --border-default: #e5e7eb;
+    --border-strong: #d1d5db;
+    --radius-button: 12px;
+    --radius-input: 12px;
+    --radius-card: 16px;
+    --radius-panel: 16px;
+    --radius-table: 16px;
+    --radius-modal: 20px;
+    --primary: 221 83% 53%;
+    --ring: 221 83% 53%;
   }
-  .shell-nautium body { background-color: #f9fafb; }
+  .shell-nautium body,
+  .shell-nautium body * {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  }
+  .shell-nautium body { background-color: #f9fafb; font-size: 15px; color: #111827; }
+  .shell-nautium .border-border { border-color: #e5e7eb !important; }
+  .shell-nautium .shadow-card, .shell-nautium .shadow-sm { box-shadow: none !important; }
+  .shell-nautium .bg-primary { background-color: #2563eb !important; }
+  .shell-nautium .text-primary { color: #2563eb !important; }
+  .shell-nautium header.border-b { background-color: #ffffff !important; }
 }
 
 @layer utilities {
