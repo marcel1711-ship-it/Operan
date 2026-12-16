@@ -106,14 +106,28 @@ export async function createBookingCheckout(
     return { checkout_url: null, checkout_session_id: null, payment_id: null, status: 'failed', error: 'Amount due is zero' };
   }
 
-  // 7. Resolve platform fee config
+  // 7. Resolve platform fee: per-tenant commission first, then global config
   let platformFeeAmount = 0;
-  const { data: feeConfig } = await supabaseAdmin
-    .from('platform_fee_config')
-    .select('*')
+  const { data: tenantFee } = await supabaseAdmin
+    .from('tenants')
+    .select('commission_percentage')
+    .eq('id', req.tenant_id)
     .maybeSingle();
+  const commissionPct = tenantFee?.commission_percentage;
 
-  if (feeConfig && feeConfig.fee_type === 'percentage') {
+  const { data: feeConfig } = commissionPct != null
+    ? { data: null }
+    : await supabaseAdmin
+        .from('platform_fee_config')
+        .select('*')
+        .maybeSingle();
+
+  if (commissionPct != null) {
+    // Commission is on the whole booking, collected from the first payment
+    // (never more than what is being charged now).
+    const fee = (Number(reservation.total_amount) * Number(commissionPct)) / 100;
+    platformFeeAmount = Math.min(Math.round(fee * 100) / 100, amountDue);
+  } else if (feeConfig && feeConfig.fee_type === 'percentage') {
     platformFeeAmount = (amountDue * Number(feeConfig.fee_percentage)) / 100;
   } else if (feeConfig && feeConfig.fee_type === 'fixed') {
     platformFeeAmount = Number(feeConfig.fee_fixed_amount);
