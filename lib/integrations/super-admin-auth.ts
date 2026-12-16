@@ -30,10 +30,11 @@ export async function requireSuperAdmin(req: NextRequest): Promise<SuperAdminCon
     return NextResponse.json({ error: 'Invalid or expired session' }, { status: 401 });
   }
 
-  // Super admin = user_metadata.role 'super_admin' (same rule as the
-  // frontend and the DB function is_super_admin()). Legacy fallback:
-  // a tenant_users row with role 'super_admin'.
-  const metaRole = (userData.user.user_metadata as Record<string, unknown> | null)?.role;
+  // Super admin = app_metadata.role 'super_admin'. app_metadata can only be
+  // written server-side (users can edit their own user_metadata), and it is
+  // the same rule as the frontend and the DB function is_super_admin().
+  // Legacy fallback: a tenant_users row with role 'super_admin'.
+  const metaRole = (userData.user.app_metadata as Record<string, unknown> | null)?.role;
   if (metaRole !== 'super_admin') {
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
     const adminClient = createClient(supabaseUrl, serviceRoleKey, {
