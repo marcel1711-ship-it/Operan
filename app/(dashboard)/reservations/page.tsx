@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import { ReservationCalendar } from '@/components/dashboard/reservation-calendar';
+import { ReservationCalendar, type CalendarBlock } from '@/components/dashboard/reservation-calendar';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { getReservationStartDate, getReservationVessel } from '@/lib/reservation-utils';
@@ -45,6 +45,7 @@ export default function ReservationsPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<ViewMode>('list');
+  const [nautiumBlocks, setNautiumBlocks] = useState<CalendarBlock[]>([]);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -85,6 +86,25 @@ export default function ReservationsPage() {
       if (tenant) load(tenant.id);
     }
   }, [authLoading, user, role, tenant, router, load]);
+
+  // Read-only blocks synced from Nautium, shown greyed out in the calendar
+  useEffect(() => {
+    if (!tenant?.id || view !== 'calendar') return;
+    supabase
+      .from('listing_blocks')
+      .select('id, start_at, end_at, reason, listings!inner(name, timezone, tenant_id)')
+      .eq('external_source', 'nautium')
+      .eq('listings.tenant_id', tenant.id)
+      .then(({ data }) => {
+        setNautiumBlocks(((data || []) as unknown as {
+          id: string; start_at: string; end_at: string; reason: string | null;
+          listings: { name: string | null; timezone: string | null } | { name: string | null; timezone: string | null }[];
+        }[]).map((b) => {
+          const l = Array.isArray(b.listings) ? b.listings[0] : b.listings;
+          return { id: b.id, start_at: b.start_at, end_at: b.end_at, reason: b.reason, listing_name: l?.name ?? null, timezone: l?.timezone ?? null };
+        }));
+      });
+  }, [tenant?.id, view]);
 
   async function approveRequest(reservationId: string) {
     setActionLoading(reservationId);
@@ -346,7 +366,7 @@ export default function ReservationsPage() {
           </div>
         )}
 
-        {view === 'calendar' && <ReservationCalendar reservations={reservations} />}
+        {view === 'calendar' && <ReservationCalendar reservations={reservations} blocks={nautiumBlocks} />}
 
         {view === 'departures' && <DeparturesView tenantId={tenant?.id} />}
       </main>
