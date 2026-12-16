@@ -42,7 +42,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'could not sign in' }, { status: 500 });
     }
 
-    const url = `https://operan.io/auth/nautium?token_hash=${encodeURIComponent(link.properties.hashed_token)}`;
+    const next = typeof body.next === 'string' && /^\/[a-z/-]*(\?view=[a-z]+)?$/.test(body.next) ? body.next : '/reservations';
+    const shell = body.shell === 'nautium' ? '&shell=nautium' : '';
+    const url = `https://operan.io/auth/nautium?token_hash=${encodeURIComponent(link.properties.hashed_token)}&next=${encodeURIComponent(next)}${shell}`;
     return NextResponse.json({ url });
   } catch {
     return NextResponse.json({ error: 'failed' }, { status: 500 });

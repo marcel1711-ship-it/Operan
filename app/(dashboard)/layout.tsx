@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sidebar, SidebarProvider, useSidebar } from '@/components/sidebar';
+import { isNautiumShell } from '@/lib/shell';
 import { ProductTour } from '@/components/dashboard/product-tour';
 import { useAuth } from '@/lib/auth';
 import { Loader2, Clock, Zap } from 'lucide-react';
@@ -75,6 +76,13 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
   );
 }
 
+function NautiumShell({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    document.documentElement.classList.add('theme-light', 'shell-nautium');
+  }, []);
+  return <div className="min-h-screen bg-[var(--app-bg)]">{children}</div>;
+}
+
 export default function DashboardLayout({
   children,
 }: {
@@ -99,6 +107,11 @@ export default function DashboardLayout({
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
+  }
+
+  // Inside Nautium: no Operan navigation, Nautium look (light, Nautium blue).
+  if (isNautiumShell()) {
+    return <NautiumShell>{children}</NautiumShell>;
   }
 
   return (
