@@ -51,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchUserRole = useCallback(async (uid: string) => {
     // Check super_admin FIRST — before tenant lookup
     const { data: userData } = await supabase.auth.getUser();
-    const metaRole = userData?.user?.user_metadata?.role as string | undefined;
+    const metaRole = userData?.user?.app_metadata?.role as string | undefined;
 
     if (metaRole === 'super_admin') {
       setRole('super_admin');

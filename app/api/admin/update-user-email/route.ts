@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
         email,
         password,
         email_confirm: true,
-        user_metadata: { role: 'super_admin' },
+        app_metadata: { role: 'super_admin' },
       });
 
       if (error) {
