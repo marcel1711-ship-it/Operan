@@ -100,7 +100,7 @@ export default function ListingDetailPage() {
           </a>
           <div className="mt-4 flex items-center gap-3">
             {tenant.logo_url ? (
-              <img src={tenant.logo_url} alt={tenant.name} className="h-10 w-10 rounded-xl object-cover" />
+              <img src={tenant.logo_url} alt={tenant.name} className="h-10 w-auto max-w-[200px] rounded-lg bg-white p-1 object-contain" />
             ) : (
               <div className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: primary }}>
                 <Anchor className="h-5 w-5 text-white" />

@@ -149,7 +149,7 @@ function TenantLandingPageInner() {
           <div className="flex items-center justify-between px-4 py-3" style={{ backgroundColor: embedHeaderBg }}>
             <div className="flex items-center gap-2">
               {tenant.logo_url ? (
-                <img src={tenant.logo_url} alt={tenant.name} className="h-7 w-7 rounded-lg object-cover" />
+                <img src={tenant.logo_url} alt={tenant.name} className="h-7 w-auto max-w-[200px] rounded-lg bg-white p-1 object-contain" />
               ) : (
                 <div className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: embedAccent }}><Anchor className="h-4 w-4 text-white" /></div>
               )}
@@ -245,7 +245,7 @@ function TenantLandingPageInner() {
         <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
           <div className="flex items-center gap-3">
             {tenant.logo_url ? (
-              <img src={tenant.logo_url} alt={tenant.name} className="h-12 w-12 rounded-2xl object-cover" />
+              <img src={tenant.logo_url} alt={tenant.name} className="h-12 w-auto max-w-[200px] rounded-lg bg-white p-1 object-contain" />
             ) : (
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl shadow-lg" style={{ backgroundColor: primary }}><Anchor className="h-6 w-6 text-white" /></div>
             )}
