@@ -38,17 +38,8 @@ export function WebsitePublishingSection({ tenantSlug }: { tenantSlug: string })
   style="border:none;width:100%;min-height:600px;"
 ></iframe>`;
 
-  const dynamicGridCode = `<!-- OPERAN Dynamic Listings Grid -->
-<script>
-(function(){
-  var s=document.createElement('script');
-  // The grid loads all active listings from ${catalogUrl}
-  // and renders responsive cards that link to each listing's booking page.
-  window.operanTenantSlug='${tenantSlug}';
-  window.operanBaseUrl='${catalogUrl}';
-})();
-</script>
-<!-- Or simply embed the iframe below for an always-updated grid -->`;
+  const popupScript = `<script src="https://operan.io/embed.js" async></script>`;
+  const popupButton = `<a href="${catalogUrl}">Book now</a>`;
 
   return (
     <section className="rounded-2xl border border-border bg-[var(--card-bg)] p-6 shadow-sm">
@@ -61,6 +52,44 @@ export function WebsitePublishingSection({ tenantSlug }: { tenantSlug: string })
       </p>
 
       <div className="mt-5 space-y-5">
+        {/* Booking pop-up (recommended) */}
+        <div className="space-y-3 rounded-xl border border-[var(--brand-primary)]/30 bg-[var(--brand-primary)]/5 p-4">
+          <div className="flex items-start gap-2">
+            <Code2 className="h-4 w-4 text-[var(--brand-primary)] mt-0.5 shrink-0" />
+            <div>
+              <h4 className="text-sm font-semibold text-foreground">Booking button for your website (recommended)</h4>
+              <p className="text-[11px] text-muted-foreground">
+                Your &quot;Book now&quot; buttons open the booking in a pop-up over your own website. Works with Wix, WordPress, Squarespace and any site.
+              </p>
+            </div>
+          </div>
+          <div className="space-y-1">
+            <p className="text-[11px] font-medium text-foreground">1. Paste this once on your website (Wix: Settings → Custom code → Body end)</p>
+            <div className="flex items-center gap-2">
+              <Input readOnly value={popupScript} className="bg-[var(--card-bg)] text-[11px] font-mono" />
+              <Button size="sm" variant="outline" onClick={() => copy(popupScript, 'popupScript')} className="shrink-0">
+                {copiedKey === 'popupScript' ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
+              </Button>
+            </div>
+          </div>
+          <div className="space-y-1">
+            <p className="text-[11px] font-medium text-foreground">2. Link your buttons to your booking page</p>
+            <p className="text-[11px] text-muted-foreground">
+              All boats: use the link below. One boat: use that boat&apos;s link (Listing → Website &amp; Booking). In Wix, just set the button link to it.
+            </p>
+            <div className="flex items-center gap-2">
+              <Input readOnly value={popupButton} className="bg-[var(--card-bg)] text-[11px] font-mono" />
+              <Button size="sm" variant="outline" onClick={() => copy(popupButton, 'popupButton')} className="shrink-0">
+                {copiedKey === 'popupButton' ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
+              </Button>
+            </div>
+          </div>
+          <a href="/demo/popup-test.html" target="_blank" rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--brand-primary)] hover:underline">
+            <Eye className="h-3.5 w-3.5" /> See an example
+          </a>
+        </div>
+
         {/* Tenant Public Catalog URL */}
         <div className="space-y-2">
           <div className="flex items-start gap-2">
@@ -103,23 +132,6 @@ export function WebsitePublishingSection({ tenantSlug }: { tenantSlug: string })
           <p className="text-[10px] text-muted-foreground">
             Paste this into your website HTML where you want the listings grid to appear.
           </p>
-        </div>
-
-        {/* Dynamic Listings Grid */}
-        <div className="space-y-2">
-          <div className="flex items-start gap-2">
-            <Code2 className="h-4 w-4 text-[var(--brand-primary)] mt-0.5 shrink-0" />
-            <div>
-              <h4 className="text-sm font-semibold text-foreground">Dynamic Listings Grid</h4>
-              <p className="text-[11px] text-muted-foreground">A lightweight script that loads your listings dynamically.</p>
-            </div>
-          </div>
-          <div className="flex items-start gap-2">
-            <Textarea readOnly rows={8} className="resize-none bg-[var(--card-bg)] text-[10px] font-mono leading-relaxed" value={dynamicGridCode} />
-            <Button size="sm" variant="outline" onClick={() => copy(dynamicGridCode, 'grid')} className="shrink-0 mt-1">
-              {copiedKey === 'grid' ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-            </Button>
-          </div>
         </div>
 
         {/* Installation Info */}
