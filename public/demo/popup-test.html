@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba ventana de reservas</title>
+<meta name="robots" content="noindex">
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;color:#1e3a5f;background:#f4f7fa}
+  header{background:#fff;padding:20px 32px;border-bottom:1px solid #e3e8ee}
+  main{max-width:900px;margin:40px auto;padding:0 20px}
+  .card{background:#fff;border-radius:14px;padding:24px;margin-bottom:20px;box-shadow:0 2px 10px rgba(0,0,0,.06);display:flex;justify-content:space-between;align-items:center;gap:16px}
+  .btn{background:#1e3a5f;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600;white-space:nowrap}
+  p{margin:.3rem 0 0;color:#5b6b7f}
+</style>
+</head>
+<body>
+<header><strong>Página de prueba</strong> · así se vería el botón "Reservar" en una web</header>
+<main>
+  <div class="card">
+    <div><h2 style="margin:0">Surface Driving</h2><p>Pershing 52 · hasta 12 personas · desde 500 USD/h</p></div>
+    <a class="btn" href="https://operan.io/r/loscabosboating/surface-driving">Reservar</a>
+  </div>
+  <div class="card">
+    <div><h2 style="margin:0">Toda la flota</h2><p>Abre la lista de barcos del negocio</p></div>
+    <a class="btn" href="https://operan.io/r/loscabosboating">Ver barcos</a>
+  </div>
+  <div class="card">
+    <div><h2 style="margin:0">En inglés</h2><p>Mismo barco, ventana en inglés</p></div>
+    <a class="btn" data-operan-lang="en" href="https://operan.io/r/loscabosboating/surface-driving">Book now</a>
+  </div>
+</main>
+<script src="https://operan.io/embed.js" async></script>
+</body>
+</html>
