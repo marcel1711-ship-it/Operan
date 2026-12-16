@@ -1,5 +1,6 @@
 'use client';
 
+import { D, dashboardLang } from '@/lib/dashboard-i18n';
 import { useState, useRef, useCallback } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -21,7 +22,9 @@ type ReservationCalendarProps = {
   blocks?: CalendarBlock[];
 };
 
-const DAY_NAMES = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+const DAY_NAMES_EN = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+const DAY_NAMES_ES = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
+const MONTH_NAMES_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -95,6 +98,9 @@ function statusLabel(s: string | undefined): { text: string; color: string } {
 }
 
 export function ReservationCalendar({ reservations, blocks = [] }: ReservationCalendarProps) {
+  const es = dashboardLang() === 'es';
+  const DAY_NAMES = es ? DAY_NAMES_ES : DAY_NAMES_EN;
+  const monthName = (m: number) => (es ? MONTH_NAMES_ES : MONTH_NAMES)[m];
   const today = new Date();
   const [viewDate, setViewDate] = useState(
     new Date(today.getFullYear(), today.getMonth(), 1),
@@ -169,20 +175,20 @@ export function ReservationCalendar({ reservations, blocks = [] }: ReservationCa
       <div className="mb-4 flex items-start justify-between">
         <div>
           <h2 className="text-base font-semibold text-foreground">
-            Reservations Calendar
+            {D("Reservations Calendar")}
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            All confirmed bookings
+            {D("All confirmed bookings")}
           </p>
         </div>
         <span className="rounded-full border border-[var(--brand-primary)]/20 bg-[var(--brand-primary)]/10 px-3 py-1 text-xs font-medium text-[var(--brand-primary)]">
-          {MONTH_NAMES[month]} {year}
+          {monthName(month)} {year}
         </span>
       </div>
 
       <div className="mb-3 flex items-center justify-between">
         <span className="text-sm font-semibold text-foreground">
-          {MONTH_NAMES[month]} {year}
+          {monthName(month)} {year}
         </span>
         <div className="flex items-center gap-1">
           <button
@@ -297,23 +303,23 @@ export function ReservationCalendar({ reservations, blocks = [] }: ReservationCa
         >
           {tooltip.b ? (
             <div className="space-y-1">
-              <span className="text-[9px] font-semibold uppercase tracking-wider text-zinc-400">From Nautium · blocked</span>
+              <span className="text-[9px] font-semibold uppercase tracking-wider text-zinc-400">{D("From Nautium · blocked")}</span>
               <p className="text-xs font-semibold text-foreground">{blockLabel(tooltip.b.reason)}</p>
               <div className="space-y-0.5 text-[10px] text-muted-foreground">
                 <p>{formatTime(tooltip.b.start_at, tooltip.b.timezone || DEFAULT_TZ)} – {formatTime(tooltip.b.end_at, tooltip.b.timezone || DEFAULT_TZ)}</p>
-                {tooltip.b.listing_name && <p>Vessel: <span className="text-foreground">{tooltip.b.listing_name}</span></p>}
-                <p>Change it in Nautium.</p>
+                {tooltip.b.listing_name && <p>{D("Vessel:")} <span className="text-foreground">{tooltip.b.listing_name}</span></p>}
+                <p>{D("Change it in Nautium.")}</p>
               </div>
             </div>
           ) : !tooltip.r ? null : tooltip.r.source === 'timetree' ? (
             <div className="space-y-1">
               <div className="flex items-center gap-1.5">
-                <span className="text-[9px] font-semibold uppercase tracking-wider text-purple-400">External</span>
+                <span className="text-[9px] font-semibold uppercase tracking-wider text-purple-400">{D("External")}</span>
               </div>
               <p className="text-xs font-semibold text-foreground">{tooltip.r.client_name}</p>
               <div className="space-y-0.5 text-[10px] text-muted-foreground">
                 <p>{formatTime(tooltip.r.start_at, tooltip.r.timezone || DEFAULT_TZ)} – {formatTime(tooltip.r.end_at, tooltip.r.timezone || DEFAULT_TZ)}</p>
-                {getReservationVessel(tooltip.r) && <p>Vessel: <span className="text-foreground">{getReservationVessel(tooltip.r)}</span></p>}
+                {getReservationVessel(tooltip.r) && <p>{D("Vessel:")} <span className="text-foreground">{getReservationVessel(tooltip.r)}</span></p>}
               </div>
             </div>
           ) : (
@@ -326,9 +332,9 @@ export function ReservationCalendar({ reservations, blocks = [] }: ReservationCa
               </div>
               <div className="space-y-0.5 text-[10px] text-muted-foreground">
                 <p>{formatTime(tooltip.r.start_at, tooltip.r.timezone || DEFAULT_TZ)} – {formatTime(tooltip.r.end_at, tooltip.r.timezone || DEFAULT_TZ)}</p>
-                {getReservationVessel(tooltip.r) && <p>Vessel: <span className="text-foreground">{getReservationVessel(tooltip.r)}</span></p>}
-                {tooltip.r.guest_count && <p>Guests: <span className="text-foreground">{tooltip.r.guest_count}</span></p>}
-                {tooltip.r.total_amount > 0 && <p>Total: <span className="text-foreground">${tooltip.r.total_amount.toLocaleString()}</span></p>}
+                {getReservationVessel(tooltip.r) && <p>{D("Vessel:")} <span className="text-foreground">{getReservationVessel(tooltip.r)}</span></p>}
+                {tooltip.r.guest_count && <p>{D("Guests:")} <span className="text-foreground">{tooltip.r.guest_count}</span></p>}
+                {tooltip.r.total_amount > 0 && <p>{D("Total:")} <span className="text-foreground">${tooltip.r.total_amount.toLocaleString()}</span></p>}
               </div>
             </div>
           )}

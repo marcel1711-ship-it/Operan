@@ -1,5 +1,6 @@
 'use client';
 
+import { D } from '@/lib/dashboard-i18n';
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -183,15 +184,15 @@ export default function ReservationsPage() {
               <CalendarDays className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-foreground">Reservations</h1>
+              <h1 className="text-lg font-bold tracking-tight text-foreground">{D("Reservations")}</h1>
               <p className="text-xs text-muted-foreground">{total} total bookings</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-1 rounded-lg border border-border bg-secondary/30 p-1">
-              <button onClick={() => setView('list')} className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', view === 'list' ? 'bg-[var(--card-bg)] text-foreground shadow-sm' : 'text-muted-foreground')}>List</button>
-              <button onClick={() => setView('calendar')} className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', view === 'calendar' ? 'bg-[var(--card-bg)] text-foreground shadow-sm' : 'text-muted-foreground')}>Calendar</button>
-              <button onClick={() => setView('departures')} className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', view === 'departures' ? 'bg-[var(--card-bg)] text-foreground shadow-sm' : 'text-muted-foreground')}>Departures</button>
+              <button onClick={() => setView('list')} className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', view === 'list' ? 'bg-[var(--card-bg)] text-foreground shadow-sm' : 'text-muted-foreground')}>{D("List")}</button>
+              <button onClick={() => setView('calendar')} className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', view === 'calendar' ? 'bg-[var(--card-bg)] text-foreground shadow-sm' : 'text-muted-foreground')}>{D("Calendar")}</button>
+              <button onClick={() => setView('departures')} className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', view === 'departures' ? 'bg-[var(--card-bg)] text-foreground shadow-sm' : 'text-muted-foreground')}>{D("Departures")}</button>
             </div>
           </div>
         </div>
@@ -203,7 +204,7 @@ export default function ReservationsPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input type="text" placeholder="Search by name, email, vessel..." value={search}
+                <input type="text" placeholder={D("Search by name, email, vessel...")} value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="w-full rounded-lg border border-border bg-[var(--card-bg)] py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal/30" />
               </div>
@@ -212,24 +213,24 @@ export default function ReservationsPage() {
                 <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(0); }}>
                   <SelectTrigger className="w-40 bg-[var(--card-bg)]"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Statuses</SelectItem>
-                    <SelectItem value="pending">Pending Approval</SelectItem>
-                    <SelectItem value="awaiting_payment">Awaiting Payment</SelectItem>
-                    <SelectItem value="confirmed">Confirmed</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="completed">Completed</SelectItem>
-                    <SelectItem value="cancelled">Cancelled</SelectItem>
-                    <SelectItem value="expired">Expired</SelectItem>
+                    <SelectItem value="all">{D("All Statuses")}</SelectItem>
+                    <SelectItem value="pending">{D("Pending Approval")}</SelectItem>
+                    <SelectItem value="awaiting_payment">{D("Awaiting Payment")}</SelectItem>
+                    <SelectItem value="confirmed">{D("Confirmed")}</SelectItem>
+                    <SelectItem value="in_progress">{D("In Progress")}</SelectItem>
+                    <SelectItem value="completed">{D("Completed")}</SelectItem>
+                    <SelectItem value="cancelled">{D("Cancelled")}</SelectItem>
+                    <SelectItem value="expired">{D("Expired")}</SelectItem>
                   </SelectContent>
                 </Select>
                 <Select value={sourceFilter} onValueChange={(v) => setSourceFilter(v as SourceFilter)}>
                   <SelectTrigger className="w-36 bg-[var(--card-bg)]"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Sources</SelectItem>
-                    <SelectItem value="public_booking">Public Booking</SelectItem>
-                    <SelectItem value="public_request">Public Request</SelectItem>
-                    <SelectItem value="manual">Manual</SelectItem>
-                    <SelectItem value="imported_ghl">Imported</SelectItem>
+                    <SelectItem value="all">{D("All Sources")}</SelectItem>
+                    <SelectItem value="public_booking">{D("Public Booking")}</SelectItem>
+                    <SelectItem value="public_request">{D("Public Request")}</SelectItem>
+                    <SelectItem value="manual">{D("Manual")}</SelectItem>
+                    <SelectItem value="imported_ghl">{D("Imported")}</SelectItem>
                     <SelectItem value="timetree">TimeTree</SelectItem>
                   </SelectContent>
                 </Select>
@@ -249,13 +250,13 @@ export default function ReservationsPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border bg-secondary/30 text-left text-xs uppercase tracking-wider text-muted-foreground">
-                      <th className="px-4 py-3">Client</th>
-                      <th className="px-4 py-3 hidden md:table-cell">Listing</th>
-                      <th className="px-4 py-3 hidden lg:table-cell">Date</th>
-                      <th className="px-4 py-3 hidden sm:table-cell">Guests</th>
-                      <th className="px-4 py-3 text-right">Total</th>
-                      <th className="px-4 py-3 text-right">Status</th>
-                      <th className="px-4 py-3 text-right">Actions</th>
+                      <th className="px-4 py-3">{D("Client")}</th>
+                      <th className="px-4 py-3 hidden md:table-cell">{D("Listing")}</th>
+                      <th className="px-4 py-3 hidden lg:table-cell">{D("Date")}</th>
+                      <th className="px-4 py-3 hidden sm:table-cell">{D("Guests")}</th>
+                      <th className="px-4 py-3 text-right">{D("Total")}</th>
+                      <th className="px-4 py-3 text-right">{D("Status")}</th>
+                      <th className="px-4 py-3 text-right">{D("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -278,7 +279,7 @@ export default function ReservationsPage() {
                                 {r.booking_reference && <p className="text-xs text-muted-foreground">{r.booking_reference}</p>}
                               </div>
                               {isPublicBooking && <Globe className="h-3 w-3 text-[var(--brand-primary)]" />}
-                              {isTimeTree && <span className="inline-flex items-center gap-0.5 rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] font-semibold text-purple-700">External</span>}
+                              {isTimeTree && <span className="inline-flex items-center gap-0.5 rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] font-semibold text-purple-700">{D("External")}</span>}
                             </div>
                             {r.client_email && <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1"><Mail className="h-3 w-3" />{r.client_email}</p>}
                           </td>
@@ -308,8 +309,8 @@ export default function ReservationsPage() {
                             <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold', statusCls)}>
                               {r.booking_status.replace(/_/g, ' ')}
                             </span>
-                            {holdExpiringSoon && <p className="text-[10px] text-[#FCD34D] mt-0.5">Expiring soon!</p>}
-                            {r.source === 'public_request' && <p className="text-[10px] text-[var(--brand-primary)] mt-0.5">Request</p>}
+                            {holdExpiringSoon && <p className="text-[10px] text-[#FCD34D] mt-0.5">{D("Expiring soon!")}</p>}
+                            {r.source === 'public_request' && <p className="text-[10px] text-[var(--brand-primary)] mt-0.5">{D("Request")}</p>}
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
@@ -341,7 +342,7 @@ export default function ReservationsPage() {
                                   </Button>
                                   <Button size="sm" variant="outline" onClick={() => setDeleteConfirm(null)}
                                     className="border-border px-2 py-1 text-xs">
-                                    Cancel
+                                    {D("Cancel")}
                                   </Button>
                                 </div>
                               ) : (
@@ -493,14 +494,14 @@ function DeparturesView({ tenantId }: { tenantId?: string }) {
         <Button variant="outline" size="sm" onClick={() => changeDate(-1)} className="border-border bg-[var(--card-bg)]"><ChevronLeft className="h-4 w-4" /></Button>
         <input type="date" value={date} onChange={e => setDate(e.target.value)} className="rounded-lg border border-border bg-[var(--card-bg)] px-3 py-1.5 text-sm text-foreground" />
         <Button variant="outline" size="sm" onClick={() => changeDate(1)} className="border-border bg-[var(--card-bg)]"><ChevronRight className="h-4 w-4" /></Button>
-        <Button variant="outline" size="sm" onClick={() => setDate(new Date().toISOString().split('T')[0])} className="border-border bg-[var(--card-bg)] text-xs">Today</Button>
+        <Button variant="outline" size="sm" onClick={() => setDate(new Date().toISOString().split('T')[0])} className="border-border bg-[var(--card-bg)] text-xs">{D("Today")}</Button>
       </div>
 
       {departures.length === 0 ? (
         <div className="rounded-xl border border-border bg-[var(--card-bg)] p-8 text-center">
           <Users className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
-          <p className="text-sm text-muted-foreground">No shared departures scheduled for this date.</p>
-          <p className="text-xs text-muted-foreground mt-1">Only listings with Shared Experience booking mode appear here.</p>
+          <p className="text-sm text-muted-foreground">{D("No shared departures scheduled for this date.")}</p>
+          <p className="text-xs text-muted-foreground mt-1">{D("Only listings with Shared Experience booking mode appear here.")}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -530,7 +531,7 @@ function DeparturesView({ tenantId }: { tenantId?: string }) {
                   <div className="flex items-center gap-3">
                     <div className="text-right">
                       <div className="text-sm font-bold text-foreground">{slot.total_guests}/{slot.capacity}</div>
-                      <div className="text-[10px] text-muted-foreground">guests</div>
+                      <div className="text-[10px] text-muted-foreground">{D("guests")}</div>
                     </div>
                     <div className="w-16 h-2 rounded-full bg-secondary/30 overflow-hidden">
                       <div
@@ -546,11 +547,11 @@ function DeparturesView({ tenantId }: { tenantId?: string }) {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-border text-xs text-muted-foreground">
-                          <th className="px-4 py-2 text-left font-medium">Guest</th>
-                          <th className="px-4 py-2 text-left font-medium">Contact</th>
-                          <th className="px-4 py-2 text-center font-medium">Pax</th>
-                          <th className="px-4 py-2 text-center font-medium">Status</th>
-                          <th className="px-4 py-2 text-right font-medium">Amount</th>
+                          <th className="px-4 py-2 text-left font-medium">{D("Guest")}</th>
+                          <th className="px-4 py-2 text-left font-medium">{D("Contact")}</th>
+                          <th className="px-4 py-2 text-center font-medium">{D("Pax")}</th>
+                          <th className="px-4 py-2 text-center font-medium">{D("Status")}</th>
+                          <th className="px-4 py-2 text-right font-medium">{D("Amount")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -580,7 +581,7 @@ function DeparturesView({ tenantId }: { tenantId?: string }) {
                       </tbody>
                       <tfoot>
                         <tr className="bg-secondary/20">
-                          <td className="px-4 py-2 font-semibold text-foreground" colSpan={2}>Total</td>
+                          <td className="px-4 py-2 font-semibold text-foreground" colSpan={2}>{D("Total")}</td>
                           <td className="px-4 py-2 text-center font-bold text-foreground">{slot.total_guests}</td>
                           <td className="px-4 py-2 text-center text-xs text-muted-foreground">{slot.capacity - slot.total_guests} seats left</td>
                           <td className="px-4 py-2 text-right font-bold text-foreground">

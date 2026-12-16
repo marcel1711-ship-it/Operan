@@ -1,5 +1,6 @@
 'use client';
 
+import { D } from '@/lib/dashboard-i18n';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -98,12 +99,12 @@ export default function CustomersPage() {
               <Users className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-foreground">Customers</h1>
+              <h1 className="text-lg font-bold tracking-tight text-foreground">{D("Customers")}</h1>
               <p className="text-xs text-muted-foreground">{total} total customers</p>
             </div>
           </div>
           <Button className="bg-[var(--brand-primary)] text-primary-foreground hover:bg-primary/90">
-            <Plus className="mr-2 h-4 w-4" /> Add Customer
+            <Plus className="mr-2 h-4 w-4" /> {D("Add Customer")}
           </Button>
         </div>
       </header>
@@ -114,7 +115,7 @@ export default function CustomersPage() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
-              placeholder="Search by name, email, phone..."
+              placeholder={D("Search by name, email, phone...")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full rounded-lg border border-border bg-[var(--card-bg)] py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal/30"
@@ -148,19 +149,19 @@ export default function CustomersPage() {
                 <tr className="border-b border-border bg-secondary/30 text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <th className="px-4 py-3">
                     <button className="flex items-center gap-1 font-medium hover:text-foreground" onClick={() => toggleSort('name')}>
-                      Customer <ArrowUpDown className="h-3 w-3" />
+                      {D("Customer")} <ArrowUpDown className="h-3 w-3" />
                     </button>
                   </th>
                   <th className="px-4 py-3 hidden md:table-cell">
                     <button className="flex items-center gap-1 font-medium hover:text-foreground" onClick={() => toggleSort('last_activity')}>
-                      Last Activity <ArrowUpDown className="h-3 w-3" />
+                      {D("Last Activity")} <ArrowUpDown className="h-3 w-3" />
                     </button>
                   </th>
-                  <th className="px-4 py-3 hidden lg:table-cell">Contact</th>
-                  <th className="px-4 py-3 hidden sm:table-cell">Tags</th>
+                  <th className="px-4 py-3 hidden lg:table-cell">{D("Contact")}</th>
+                  <th className="px-4 py-3 hidden sm:table-cell">{D("Tags")}</th>
                   <th className="px-4 py-3 text-right">
                     <button className="flex items-center gap-1 font-medium hover:text-foreground" onClick={() => toggleSort('created')}>
-                      Added <ArrowUpDown className="h-3 w-3" />
+                      {D("Added")} <ArrowUpDown className="h-3 w-3" />
                     </button>
                   </th>
                 </tr>
