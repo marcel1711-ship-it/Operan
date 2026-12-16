@@ -70,6 +70,25 @@ export async function POST(req: NextRequest) {
         created = true;
       }
 
+      // One business per user: the dashboard opens a single tenant, so a user
+      // linked to two would see the wrong one's data.
+      if (!created) {
+        const { data: other } = await supabaseAdmin
+          .from('tenant_users')
+          .select('tenant_id, tenants(name)')
+          .eq('user_id', userId)
+          .neq('tenant_id', tenant_id)
+          .limit(1);
+        if (other && other.length > 0) {
+          const t = other[0].tenants as { name?: string } | { name?: string }[] | null;
+          const name = (Array.isArray(t) ? t[0]?.name : t?.name) || 'another business';
+          return NextResponse.json(
+            { error: `This email already has access to ${name}. Remove it there first, or use a different email.` },
+            { status: 409 },
+          );
+        }
+      }
+
       const { data: existing } = await supabaseAdmin
         .from('tenant_users')
         .select('id')
