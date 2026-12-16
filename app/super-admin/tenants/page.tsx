@@ -23,6 +23,7 @@ type Tenant = {
   plan: string;
   status: string;
   monthly_amount: number;
+  commission_percentage: number | null;
   created_at: string;
   last_payment_at: string | null;
   is_active: boolean;
@@ -43,7 +44,7 @@ export default function TenantsPage() {
     setLoading(true);
     const { data, error } = await supabase
       .from('tenants')
-      .select('id, name, slug, plan, status, monthly_amount, created_at, last_payment_at, is_active, email, domain, integration_type')
+      .select('id, name, slug, plan, status, monthly_amount, commission_percentage, created_at, last_payment_at, is_active, email, domain, integration_type')
       .order('created_at', { ascending: false });
 
     if (!error && data) {
@@ -134,13 +135,12 @@ export default function TenantsPage() {
             <thead>
               <tr className="border-b border-[var(--border-default)] bg-[var(--panel-bg)] text-left text-xs text-[var(--text-muted)]">
                 <th className="px-4 py-3 font-medium">Business</th>
-                <th className="px-4 py-3 font-medium">Plan</th>
+                <th className="px-4 py-3 font-medium">Commission</th>
                 <th className="px-4 py-3 font-medium">Integration</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Registered</th>
                 <th className="px-4 py-3 font-medium">Last Payment</th>
-                <th className="px-4 py-3 font-medium">MRR</th>
-                <th className="px-4 py-3" />
+                                <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody>
@@ -169,8 +169,8 @@ export default function TenantsPage() {
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <Badge className="border-0 bg-[var(--panel-bg)] text-[10px] capitalize text-[var(--text-secondary)]">
-                      {t.plan}
+                    <Badge className="border-0 bg-[var(--panel-bg)] text-[10px] text-[var(--text-secondary)]">
+                      {t.commission_percentage != null ? `${Number(t.commission_percentage)}%` : '—'}
                     </Badge>
                   </td>
                   <td className="px-4 py-3">
@@ -199,9 +199,6 @@ export default function TenantsPage() {
                   </td>
                   <td className="px-4 py-3 text-xs text-[var(--text-muted)]">
                     {t.last_payment_at ? new Date(t.last_payment_at).toLocaleDateString() : '—'}
-                  </td>
-                  <td className="px-4 py-3 text-sm font-semibold text-[var(--text-primary)]">
-                    ${Number(t.monthly_amount || 0).toFixed(2)}
                   </td>
                   <td className="px-4 py-3">
                     <DropdownMenu>

@@ -3171,6 +3171,7 @@ export type Database = {
           last_payment_at: string | null
           logo_url: string | null
           monthly_amount: number
+          commission_percentage: number | null
           name: string
           next_renewal_at: string | null
           phone: string | null
@@ -3200,6 +3201,7 @@ export type Database = {
           last_payment_at?: string | null
           logo_url?: string | null
           monthly_amount?: number
+          commission_percentage?: number | null
           name: string
           next_renewal_at?: string | null
           phone?: string | null
@@ -3229,6 +3231,7 @@ export type Database = {
           last_payment_at?: string | null
           logo_url?: string | null
           monthly_amount?: number
+          commission_percentage?: number | null
           name?: string
           next_renewal_at?: string | null
           phone?: string | null

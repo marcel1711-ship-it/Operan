@@ -21,6 +21,7 @@ type FormData = {
   slug: string;
   email: string;
   plan: string;
+  commission: string;
   template: string;
   domain: string;
   primary_color: string;
@@ -30,12 +31,6 @@ type FormData = {
   existing_website_url: string;
   status: string;
   trial_ends_at: string;
-};
-
-const defaultPlanPrices: Record<string, number> = {
-  starter: 149,
-  growth: 299,
-  enterprise: 0,
 };
 
 function generateTempPassword() {
@@ -53,7 +48,7 @@ export default function CreateEditTenantPage() {
   const editId = searchParams.get('id');
 
   const [form, setForm] = useState<FormData>({
-    name: '', slug: '', email: '', plan: 'starter', template: 'default',
+    name: '', slug: '', email: '', plan: 'enterprise', commission: '', template: 'default',
     domain: '', primary_color: '#0d9488', secondary_color: '#0f766e',
     tempPassword: '', integration_type: 'new_web', existing_website_url: '',
     status: 'trial', trial_ends_at: '',
@@ -63,17 +58,6 @@ export default function CreateEditTenantPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [createdUser, setCreatedUser] = useState<{ email: string; password: string } | null>(null);
-  const [planPrices, setPlanPrices] = useState<Record<string, number>>(defaultPlanPrices);
-
-  useEffect(() => {
-    supabase.from('plan_pricing').select('plan, price').then(({ data }) => {
-      if (data) {
-        const prices: Record<string, number> = {};
-        (data as { plan: string; price: number }[]).forEach(p => { prices[p.plan] = Number(p.price); });
-        setPlanPrices({ ...defaultPlanPrices, ...prices });
-      }
-    });
-  }, []);
 
   const loadTenant = useCallback(async () => {
     if (!editId) return;
@@ -88,7 +72,8 @@ export default function CreateEditTenantPage() {
         name: data.name || '',
         slug: data.slug || '',
         email: data.email || '',
-        plan: data.plan || 'starter',
+        plan: data.plan || 'enterprise',
+        commission: data.commission_percentage != null ? String(Number(data.commission_percentage)) : '',
         template: data.template || 'default',
         domain: data.domain || '',
         primary_color: data.primary_color || '#0d9488',
@@ -118,14 +103,16 @@ export default function CreateEditTenantPage() {
       name: form.name.trim(),
       slug: form.slug.trim().toLowerCase().replace(/\s+/g, '-'),
       email: form.email.trim() || null,
-      plan: form.plan,
+      // Commission model: every tenant is unlimited; pricing is the commission %
+      plan: 'enterprise',
+      commission_percentage: form.commission.trim() === '' ? null : Number(form.commission),
       template: form.template,
       domain: form.domain.trim() || null,
       primary_color: form.primary_color,
       secondary_color: form.secondary_color,
       integration_type: form.integration_type,
       landing_page_url: form.integration_type === 'link_only' ? form.existing_website_url.trim() || null : null,
-      monthly_amount: planPrices[form.plan] ?? 0,
+      monthly_amount: 0,
       status: editId ? form.status : 'trial',
       trial_ends_at: editId
         ? (form.trial_ends_at ? new Date(form.trial_ends_at + 'T23:59:59Z').toISOString() : undefined)
@@ -349,21 +336,25 @@ export default function CreateEditTenantPage() {
         <div className="rounded-[18px] border border-[var(--border-default)] bg-[var(--card-bg)] p-5 shadow-sm">
           <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
             <Shield className="h-4 w-4 text-[var(--brand-primary)]" />
-            Plan & Template
+            Commission & Template
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label className="text-xs text-[var(--text-secondary)]">Plan</Label>
-              <Select value={form.plan} onValueChange={(v) => setForm({ ...form, plan: v })}>
-                <SelectTrigger className="border-[var(--border-default)] bg-[var(--card-bg)] text-[var(--text-primary)]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="starter">Starter — ${planPrices.starter}/mo (up to 3 listings)</SelectItem>
-                  <SelectItem value="growth">Growth — ${planPrices.growth}/mo (up to 10 listings)</SelectItem>
-                  <SelectItem value="enterprise">Enterprise — Custom (unlimited)</SelectItem>
-                </SelectContent>
-              </Select>
+              <Label className="text-xs text-[var(--text-secondary)]">Commission per booking (%)</Label>
+              <Input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={50}
+                step="any"
+                value={form.commission}
+                onChange={(e) => setForm({ ...form, commission: e.target.value })}
+                placeholder="e.g. 3"
+                className="border-[var(--border-default)] bg-[var(--card-bg)] text-[var(--text-primary)]"
+              />
+              <p className="text-[11px] text-[var(--text-muted)]">
+                % of each booking total, taken automatically from the online payment. Empty = no commission.
+              </p>
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs text-[var(--text-secondary)]">Template</Label>
@@ -381,7 +372,9 @@ export default function CreateEditTenantPage() {
           </div>
           <div className="mt-3">
             <Badge className="border-0 bg-[rgba(99,119,255,0.10)] text-[10px] text-[var(--brand-primary)]">
-              ${planPrices[form.plan]}/month
+              {form.commission.trim() === ''
+                ? 'No commission'
+                : `${Number(form.commission)}% → $${(2000 * Number(form.commission) / 100).toFixed(2)} on a $2,000 booking`}
             </Badge>
           </div>
         </div>
