@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { cn, buildTenantUrl, buildEmbedBookingUrl } from '@/lib/utils';
 import { WebsitePublishingSection } from '@/components/settings/website-publishing-section';
+import { isNautiumShell } from '@/lib/shell';
 import { EmailSetupCard } from '@/components/dashboard/email-setup-card';
 
 type TenantForm = {
@@ -40,6 +41,8 @@ type TenantForm = {
 };
 
 export default function SettingsPage() {
+  // Inside Nautium the slug/domain stays fixed: changing it would break the vessel link.
+  const [inShell] = useState(() => isNautiumShell());
   const router = useRouter();
   const { user, role, tenant, loading: authLoading } = useAuth();
   const [form, setForm] = useState<TenantForm | null>(null);
@@ -403,6 +406,7 @@ export default function SettingsPage() {
         </section>
 
         {/* Domain & Landing Page URL */}
+        {!inShell && (
         <section className="rounded-2xl border border-border bg-[var(--card-bg)] p-6 shadow-sm">
           <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
             <Globe className="h-4 w-4 text-[var(--brand-primary)]" /> Domain & Landing Page
@@ -427,6 +431,7 @@ export default function SettingsPage() {
             </div>
           </div>
         </section>
+        )}
 
         {/* Contact Info */}
         <section className="rounded-2xl border border-border bg-[var(--card-bg)] p-6 shadow-sm">
