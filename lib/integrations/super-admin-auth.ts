@@ -30,20 +30,26 @@ export async function requireSuperAdmin(req: NextRequest): Promise<SuperAdminCon
     return NextResponse.json({ error: 'Invalid or expired session' }, { status: 401 });
   }
 
-  // Check role in tenant_users using service role
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-  const adminClient = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  // Super admin = user_metadata.role 'super_admin' (same rule as the
+  // frontend and the DB function is_super_admin()). Legacy fallback:
+  // a tenant_users row with role 'super_admin'.
+  const metaRole = (userData.user.user_metadata as Record<string, unknown> | null)?.role;
+  if (metaRole !== 'super_admin') {
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+    const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
 
-  const { data: userRecord, error: roleError } = await adminClient
-    .from('tenant_users')
-    .select('role')
-    .eq('user_id', userData.user.id)
-    .maybeSingle();
+    const { data: legacy } = await adminClient
+      .from('tenant_users')
+      .select('role')
+      .eq('user_id', userData.user.id)
+      .eq('role', 'super_admin')
+      .limit(1);
 
-  if (roleError || !userRecord || userRecord.role !== 'super_admin') {
-    return NextResponse.json({ error: 'Super Admin access required' }, { status: 403 });
+    if (!legacy || legacy.length === 0) {
+      return NextResponse.json({ error: 'Super Admin access required' }, { status: 403 });
+    }
   }
 
   return {
