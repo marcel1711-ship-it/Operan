@@ -1,5 +1,6 @@
 'use client';
 
+import { T, useBookingLang } from '@/lib/booking-i18n';
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { PoweredByOperan } from '@/components/powered-by-operan';
 
 export default function PaymentCancelledPage() {
+  useBookingLang(); // re-render on EN/ES switch
   const params = useParams();
   const bookingReference = params.slug as string;
   const searchParams = useSearchParams();
@@ -39,27 +41,27 @@ export default function PaymentCancelledPage() {
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
               <XCircle className="h-8 w-8 text-destructive" />
             </div>
-            <h1 className="text-xl font-bold text-slate-900">Payment Not Completed</h1>
+            <h1 className="text-xl font-bold text-slate-900">{T("Payment Not Completed")}</h1>
             <p className="mt-2 text-sm text-slate-600">
-              Your payment was not completed. Don't worry — your booking is still held for now.
+              {T("Your payment was not completed. Don't worry — your booking is still held for now.")}
             </p>
           </div>
 
           {bookingData && (
             <div className="mt-6 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Booking Reference</span>
+                <span className="text-xs font-medium text-slate-500">{T("Booking Reference")}</span>
                 <span className="text-sm font-bold text-slate-900">{bookingReference}</span>
               </div>
               {bookingData.listing_name && (
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-500">Experience</span>
+                  <span className="text-xs font-medium text-slate-500">{T("Experience")}</span>
                   <span className="text-sm text-slate-900">{bookingData.listing_name}</span>
                 </div>
               )}
               {bookingData.start_at && (
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-500">Date</span>
+                  <span className="text-xs font-medium text-slate-500">{T("Date")}</span>
                   <span className="text-sm text-slate-900">
                     {new Date(bookingData.start_at).toLocaleDateString(undefined, {
                       weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
@@ -69,7 +71,7 @@ export default function PaymentCancelledPage() {
               )}
               {!holdExpired && bookingData.expires_at && (
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-500">Hold Expires In</span>
+                  <span className="text-xs font-medium text-slate-500">{T("Hold Expires In")}</span>
                   <span className="text-sm font-medium text-warning">
                     <Clock className="mr-1 inline h-3.5 w-3.5" />
                     {new Date(bookingData.expires_at).toLocaleTimeString(undefined, {
@@ -84,14 +86,14 @@ export default function PaymentCancelledPage() {
           {holdExpired ? (
             <div className="mt-6 rounded-lg border border-warning/20 bg-warning/10 p-4">
               <p className="text-sm text-warning">
-                Your booking hold has expired. You'll need to start a new booking to reserve this time slot.
+                {T("Your booking hold has expired. You'll need to start a new booking to reserve this time slot.")}
               </p>
             </div>
           ) : canRetry ? (
             <div className="mt-6 space-y-3">
               <div className="rounded-lg border border-primary/20 bg-primary/10 p-4">
                 <p className="text-sm text-primary">
-                  You can still complete your payment. Your booking is held until the timer expires.
+                  {T("You can still complete your payment. Your booking is held until the timer expires.")}
                 </p>
               </div>
               <Button
@@ -119,7 +121,7 @@ export default function PaymentCancelledPage() {
                 }}
               >
                 <RefreshCw className="mr-2 h-4 w-4" />
-                Retry Payment
+                {T("Retry Payment")}
               </Button>
             </div>
           ) : null}
@@ -127,7 +129,7 @@ export default function PaymentCancelledPage() {
           {/* Contact info */}
           {bookingData && (bookingData.tenant_phone || bookingData.tenant_email) && (
             <div className="mt-6 border-t border-slate-100 pt-4">
-              <p className="mb-2 text-xs font-medium text-slate-500">Need help? Contact the business:</p>
+              <p className="mb-2 text-xs font-medium text-slate-500">{T("Need help? Contact the business:")}</p>
               <div className="flex flex-wrap gap-3">
                 {bookingData.tenant_phone && (
                   <a href={`tel:${bookingData.tenant_phone}`} className="flex items-center gap-1.5 text-sm text-slate-700 hover:text-primary">
@@ -144,7 +146,7 @@ export default function PaymentCancelledPage() {
           )}
 
           {loading && (
-            <p className="mt-4 text-center text-sm text-slate-400">Loading booking details...</p>
+            <p className="mt-4 text-center text-sm text-slate-400">{T("Loading booking details...")}</p>
           )}
         </div>
       </div>

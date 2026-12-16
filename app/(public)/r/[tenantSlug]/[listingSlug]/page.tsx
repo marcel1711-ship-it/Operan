@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
+import { T, useBookingLang } from '@/lib/booking-i18n';
 import {
   Anchor, Users, MapPin, Ship, Loader2, ArrowLeft, ChevronLeft, ChevronRight,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ import {
 import { useTenantFavicon } from '@/hooks/use-tenant-favicon';
 
 export default function ListingDetailPage() {
+  useBookingLang(); // re-render on EN/ES switch
   const params = useParams();
   const tenantSlug = params.tenantSlug as string;
   const listingSlug = params.listingSlug as string;
@@ -77,8 +79,8 @@ export default function ListingDetailPage() {
     <div className="theme-light flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50">
       <Anchor className="h-12 w-12 text-slate-300" />
       <div className="text-center">
-        <h1 className="text-lg font-bold text-foreground">{error || 'Not found'}</h1>
-        <a href={`/r/${tenantSlug}`} className="mt-2 inline-flex items-center gap-1 text-sm text-primary hover:underline"><ArrowLeft className="h-3.5 w-3.5" />Back to listings</a>
+        <h1 className="text-lg font-bold text-foreground">{T(error || 'Not found')}</h1>
+        <a href={`/r/${tenantSlug}`} className="mt-2 inline-flex items-center gap-1 text-sm text-primary hover:underline"><ArrowLeft className="h-3.5 w-3.5" />{T("Back to listings")}</a>
       </div>
     </div>
   );
@@ -96,7 +98,7 @@ export default function ListingDetailPage() {
         </div>
         <div className="relative mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
           <a href={`/r/${tenantSlug}`} className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white">
-            <ArrowLeft className="h-4 w-4" /> All Listings
+            <ArrowLeft className="h-4 w-4" /> {T("All Listings")}
           </a>
           <div className="mt-4 flex items-center gap-3">
             {tenant.logo_url ? (
@@ -165,7 +167,7 @@ export default function ListingDetailPage() {
               )}
               <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                 {listing.boat_type && <span className="flex items-center gap-1"><Ship className="h-4 w-4" style={{ color: primary }} />{listing.boat_type}</span>}
-                <span className="flex items-center gap-1"><Users className="h-4 w-4" style={{ color: primary }} />Up to {listing.capacity} guests</span>
+                <span className="flex items-center gap-1"><Users className="h-4 w-4" style={{ color: primary }} />{T('Up to')} {listing.capacity} {T('guests')}</span>
                 {listing.location && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" style={{ color: primary }} />{listing.location}</span>}
                 {listing.year && <span className="text-xs">{listing.year}</span>}
               </div>
@@ -181,7 +183,7 @@ export default function ListingDetailPage() {
             {/* Amenities */}
             {listing.amenities?.length > 0 && (
               <div>
-                <h3 className="text-sm font-semibold text-foreground mb-2">Amenities</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-2">{T("Amenities")}</h3>
                 <div className="flex flex-wrap gap-2">
                   {listing.amenities.map(a => (
                     <Badge key={a} variant="secondary" className="text-xs" style={{ backgroundColor: `${primary}15`, color: secondary }}>{a}</Badge>
@@ -194,13 +196,13 @@ export default function ListingDetailPage() {
             {(listing.customer_instructions || listing.meeting_instructions || listing.cancellation_policy_text) && (
               <div className="space-y-3 rounded-xl border border-border bg-card p-4">
                 {listing.customer_instructions && (
-                  <div><h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Instructions</h4><p className="text-sm text-muted-foreground">{listing.customer_instructions}</p></div>
+                  <div><h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">{T("Instructions")}</h4><p className="text-sm text-muted-foreground">{listing.customer_instructions}</p></div>
                 )}
                 {listing.meeting_instructions && (
-                  <div><h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Meeting Point</h4><p className="text-sm text-muted-foreground">{listing.meeting_instructions}</p></div>
+                  <div><h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">{T("Meeting Point")}</h4><p className="text-sm text-muted-foreground">{listing.meeting_instructions}</p></div>
                 )}
                 {listing.cancellation_policy_text && (
-                  <div><h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Cancellation Policy</h4><p className="text-sm text-muted-foreground">{listing.cancellation_policy_text}</p></div>
+                  <div><h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">{T("Cancellation Policy")}</h4><p className="text-sm text-muted-foreground">{listing.cancellation_policy_text}</p></div>
                 )}
               </div>
             )}
