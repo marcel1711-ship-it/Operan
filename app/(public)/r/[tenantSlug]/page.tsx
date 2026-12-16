@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PoweredByOperan } from '@/components/powered-by-operan';
+import { T, useBookingLang } from '@/lib/booking-i18n';
+import { BookingLanguageToggle } from '@/components/booking/language-toggle';
 import { formatCurrency } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { useTenantFavicon } from '@/hooks/use-tenant-favicon';
@@ -46,6 +48,7 @@ export default function TenantLandingPage() {
 }
 
 function TenantLandingPageInner() {
+  useBookingLang(); // re-render on EN/ES switch
   const params = useParams();
   const slug = params.tenantSlug as string;
   const searchParams = useSearchParams();
@@ -123,8 +126,8 @@ function TenantLandingPageInner() {
       <div className="theme-light flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50">
         <Anchor className="h-12 w-12 text-slate-300" />
         <div className="text-center">
-          <h1 className="text-lg font-bold text-foreground">Business not found</h1>
-          <p className="mt-1 text-sm text-muted-foreground">The page you're looking for doesn't exist.</p>
+          <h1 className="text-lg font-bold text-foreground">{T("Business not found")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{T("The page you're looking for doesn't exist.")}</p>
         </div>
       </div>
     );
@@ -156,7 +159,7 @@ function TenantLandingPageInner() {
               <span className="text-sm font-bold text-white">{tenant.name}</span>
             </div>
             {tenant.landing_page_url && (
-              <a href={tenant.landing_page_url} target="_blank" rel="noopener noreferrer" className="text-xs text-white/60 hover:text-white">Visit site →</a>
+              <a href={tenant.landing_page_url} target="_blank" rel="noopener noreferrer" className="text-xs text-white/60 hover:text-white">{T("Visit site →")}</a>
             )}
           </div>
         )}
@@ -164,7 +167,7 @@ function TenantLandingPageInner() {
           {listings.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 rounded-xl border py-12" style={{ borderColor: `${embedAccent}20`, backgroundColor: embedCardBg }}>
               <Ship className="h-8 w-8" style={{ color: `${embedAccent}60` }} />
-              <p className="text-sm" style={{ color: embedMuted || '#6b9090' }}>No charters available right now.</p>
+              <p className="text-sm" style={{ color: embedMuted || '#6b9090' }}>{T("No charters available right now.")}</p>
             </div>
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -187,7 +190,7 @@ function TenantLandingPageInner() {
                         {boat.year && <span className="shrink-0 text-xs" style={{ color: embedMuted || '#6b9090' }}>{boat.year}</span>}
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-3 text-xs" style={{ color: embedMuted || '#6b9090' }}>
-                        <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" style={{ color: embedAccent }} />{boat.capacity} guests</span>
+                        <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" style={{ color: embedAccent }} />{boat.capacity} {T("guests")}</span>
                         {boat.length_ft && <span className="flex items-center gap-1"><Ship className="h-3.5 w-3.5" style={{ color: embedAccent }} />{boat.length_ft} ft</span>}
                         {boat.location && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" style={{ color: embedAccent }} />{boat.location}</span>}
                       </div>
@@ -199,10 +202,10 @@ function TenantLandingPageInner() {
                       )}
                       <div className="mt-4 flex items-center justify-between border-t pt-4" style={{ borderColor: `${embedAccent}15` }}>
                         {lowestPrice !== undefined ? (
-                          <div><p className="text-[10px] uppercase tracking-wider" style={{ color: embedMuted || '#6b9090' }}>From</p><p className="text-lg font-bold" style={{ color: embedTextColor || '#1a3a3a' }}>{formatCurrency(lowestPrice, boat.currency)}</p></div>
+                          <div><p className="text-[10px] uppercase tracking-wider" style={{ color: embedMuted || '#6b9090' }}>{T("From")}</p><p className="text-lg font-bold" style={{ color: embedTextColor || '#1a3a3a' }}>{formatCurrency(lowestPrice, boat.currency)}</p></div>
                         ) : <div />}
                         <div className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity group-hover:opacity-90" style={{ backgroundColor: embedAccent }}>
-                          <Calendar className="mr-1.5 inline h-3.5 w-3.5" />Book Now
+                          <Calendar className="mr-1.5 inline h-3.5 w-3.5" />{T("Book Now")}
                         </div>
                       </div>
                     </div>
@@ -252,10 +255,10 @@ function TenantLandingPageInner() {
             <span className="text-xl font-bold text-white">{tenant.name}</span>
           </div>
           <h1 className="mt-6 max-w-2xl text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
-            {tenant.hero_title || 'Charter Your Perfect Day on the Water'}
+            {tenant.hero_title || T('Charter Your Perfect Day on the Water')}
           </h1>
           <p className="mt-4 max-w-xl text-lg text-slate-300">
-            {tenant.hero_subtitle || 'Browse our fleet and book your next adventure in minutes.'}
+            {tenant.hero_subtitle || T('Browse our fleet and book your next adventure in minutes.')}
           </p>
         </div>
         <div className="relative h-px w-full" style={{ background: `linear-gradient(to right, transparent, ${primary}50, transparent)` }} />
@@ -263,13 +266,13 @@ function TenantLandingPageInner() {
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-foreground">Available Charters</h2>
+          <div className="flex items-center justify-between gap-3"><h2 className="text-2xl font-bold text-foreground">{T("Available Charters")}</h2><BookingLanguageToggle /></div>
           {!loading && !error && <p className="mt-1 text-sm text-muted-foreground">{listings.length} {listings.length === 1 ? 'option' : 'options'} available</p>}
         </div>
         {listings.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-card py-20 shadow-sm">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary"><Ship className="h-8 w-8 text-muted-foreground" /></div>
-            <div className="text-center"><h3 className="text-sm font-semibold text-foreground">No charters available right now</h3><p className="mt-1 text-sm text-muted-foreground">Check back soon.</p></div>
+            <div className="text-center"><h3 className="text-sm font-semibold text-foreground">{T("No charters available right now")}</h3><p className="mt-1 text-sm text-muted-foreground">{T("Check back soon.")}</p></div>
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -292,7 +295,7 @@ function TenantLandingPageInner() {
                       {boat.year && <span className="shrink-0 text-xs text-muted-foreground">{boat.year}</span>}
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" style={{ color: primary }} />{boat.capacity} guests</span>
+                      <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" style={{ color: primary }} />{boat.capacity} {T("guests")}</span>
                       {boat.length_ft && <span className="flex items-center gap-1"><Ship className="h-3.5 w-3.5" style={{ color: primary }} />{boat.length_ft} ft</span>}
                       {boat.location && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" style={{ color: primary }} />{boat.location}</span>}
                     </div>
@@ -304,10 +307,10 @@ function TenantLandingPageInner() {
                     )}
                     <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
                       {lowestPrice !== undefined ? (
-                        <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">From</p><p className="text-lg font-bold text-foreground">{formatCurrency(lowestPrice, boat.currency)}</p></div>
+                        <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">{T("From")}</p><p className="text-lg font-bold text-foreground">{formatCurrency(lowestPrice, boat.currency)}</p></div>
                       ) : <div />}
                       <div className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity group-hover:opacity-90" style={{ backgroundColor: primary }}>
-                        <Calendar className="mr-1.5 inline h-3.5 w-3.5" />Book Now
+                        <Calendar className="mr-1.5 inline h-3.5 w-3.5" />{T("Book Now")}
                       </div>
                     </div>
                   </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { T, useBookingLang } from '@/lib/booking-i18n';
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -7,6 +8,7 @@ import { CheckCircle2, Calendar, Loader2 } from 'lucide-react';
 import { PoweredByOperan } from '@/components/powered-by-operan';
 
 export default function PaymentSuccessPage() {
+  useBookingLang(); // re-render on EN/ES switch
   const params = useParams();
   const bookingReference = params.slug as string;
   const searchParams = useSearchParams();
@@ -69,29 +71,29 @@ export default function PaymentSuccessPage() {
               )}
             </div>
             <h1 className="text-xl font-bold text-slate-900">
-              {loading ? 'Processing Your Payment...' : 'Payment Successful!'}
+              {loading ? T("Processing Your Payment...") : T("Payment Successful!")}
             </h1>
             <p className="mt-2 text-sm text-slate-600">
               {loading
-                ? 'Please wait a moment while we confirm your booking.'
-                : 'Your booking has been confirmed. You will receive a confirmation email shortly.'}
+                ? T("Please wait a moment while we confirm your booking.")
+                : T("Your booking has been confirmed. You will receive a confirmation email shortly.")}
             </p>
           </div>
 
           <div className="mt-6 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-500">Booking Reference</span>
+              <span className="text-xs font-medium text-slate-500">{T("Booking Reference")}</span>
               <span className="text-sm font-bold text-slate-900">{bookingReference}</span>
             </div>
             {bookingData?.listing_name && (
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Experience</span>
+                <span className="text-xs font-medium text-slate-500">{T("Experience")}</span>
                 <span className="text-sm text-slate-900">{bookingData.listing_name as string}</span>
               </div>
             )}
             {bookingData?.start_at && (
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Date</span>
+                <span className="text-xs font-medium text-slate-500">{T("Date")}</span>
                 <span className="text-sm text-slate-900">
                   {new Date(bookingData.start_at as string).toLocaleDateString(undefined, {
                     weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
@@ -101,7 +103,7 @@ export default function PaymentSuccessPage() {
             )}
             {bookingData?.total_amount && (
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Total</span>
+                <span className="text-xs font-medium text-slate-500">{T("Total")}</span>
                 <span className="text-sm font-bold text-green-700">
                   ${Number(bookingData.total_amount).toFixed(2)} {(bookingData.currency as string) || 'USD'}
                 </span>
@@ -112,12 +114,12 @@ export default function PaymentSuccessPage() {
           <div className="mt-6 rounded-lg bg-blue-50 border border-blue-100 p-3">
             <p className="text-xs text-blue-700">
               <Calendar className="mr-1 inline h-3.5 w-3.5" />
-              The business will contact you with any additional details about your booking.
+              {T("The business will contact you with any additional details about your booking.")}
             </p>
           </div>
 
           <p className="mt-4 text-center text-[11px] text-slate-400">
-            You can safely close this page.
+            {T("You can safely close this page.")}
           </p>
         </div>
       </div>

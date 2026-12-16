@@ -13,6 +13,8 @@ import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useEmbedPostMessage } from '@/hooks/use-embed-postmessage';
+import { T, bookingLocale, useBookingLang } from '@/lib/booking-i18n';
+import { BookingLanguageToggle } from '@/components/booking/language-toggle';
 
 function formatTimezoneLabel(tz: string): string {
   try {
@@ -96,6 +98,7 @@ export function BookingFlow({
   isEmbed: boolean;
   onBookingComplete?: (result: BookingResult) => void;
 }) {
+  const lang = useBookingLang(); // re-render on EN/ES switch
   const { sendStepChanged, sendBookingCompleted } = useEmbedPostMessage(isEmbed);
 
   const [step, setStep] = useState<BookingStep>('package');
@@ -256,7 +259,7 @@ export function BookingFlow({
       p_window_minutes: 10,
     });
     if (rlData && !rlData.allowed) {
-      setError('Too many booking attempts. Please try again later.');
+      setError(T('Too many booking attempts. Please try again later.'));
       setSubmitting(false);
       return;
     }
@@ -317,12 +320,12 @@ export function BookingFlow({
           return;
         }
         console.error('[BookingFlow] Checkout API error:', checkoutData);
-        setError(checkoutData.error || 'Payment redirect failed. Please try again.');
+        setError(checkoutData.error || T('Payment redirect failed. Please try again.'));
         setSubmitting(false);
         return;
       } catch (err) {
         console.error('[BookingFlow] Checkout redirect failed:', err);
-        setError('Payment setup failed. Please try again or contact the business.');
+        setError(T('Payment setup failed. Please try again or contact the business.'));
         setSubmitting(false);
         return;
       }
@@ -366,20 +369,20 @@ export function BookingFlow({
           <Check className="h-8 w-8" style={{ color: primary }} />
         </div>
         <h3 className="mt-4 text-lg font-bold text-foreground">
-          {bookingResult.booking_status === 'pending' ? 'Request Submitted!' : 'Booking Held!'}
+          {bookingResult.booking_status === 'pending' ? T('Request Submitted!') : T('Booking Held!')}
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">
           {bookingResult.booking_status === 'pending'
-            ? 'We will review your request and get back to you soon.'
+            ? T('We will review your request and get back to you soon.')
             : `Your booking is held for ${listing.hold_duration_minutes} minutes. Complete payment to confirm.`}
         </p>
         <div className="mt-4 rounded-lg bg-secondary px-4 py-3">
-          <p className="text-xs text-muted-foreground">Booking Reference</p>
+          <p className="text-xs text-muted-foreground">{T("Booking Reference")}</p>
           <p className="text-lg font-bold text-foreground">{bookingResult.booking_reference}</p>
         </div>
         {!isEmbed && (
           <a href={`/r/${tenant.slug}`} className="mt-4 inline-flex items-center gap-1.5 text-sm hover:underline" style={{ color: primary }}>
-            <ArrowLeft className="h-4 w-4" /> Back to listings
+            <ArrowLeft className="h-4 w-4" /> {T("Back to listings")}
           </a>
         )}
       </div>
@@ -391,9 +394,9 @@ export function BookingFlow({
       {/* Step: Package selection */}
       {step === 'package' && (
         <>
-          <h3 className="text-base font-bold text-foreground">Choose Your Charter</h3>
+          <div className="flex items-center justify-between gap-2"><h3 className="text-base font-bold text-foreground">{T("Choose Your Charter")}</h3><BookingLanguageToggle /></div>
           {pricingOptions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No booking options available for this listing.</p>
+            <p className="text-sm text-muted-foreground">{T("No booking options available for this listing.")}</p>
           ) : (
             <div className="space-y-2">
               {pricingOptions.map(opt => (
@@ -408,7 +411,7 @@ export function BookingFlow({
                   </div>
                   <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                     <Clock className="h-3 w-3" /> {Math.floor(opt.duration_minutes / 60)}h {opt.duration_minutes % 60 > 0 ? `${opt.duration_minutes % 60}m` : ''}
-                    {opt.pricing_type === 'per_person' && <span>· per person</span>}
+                    {opt.pricing_type === 'per_person' && <span>· {T("per person")}</span>}
                   </div>
                 </button>
               ))}
@@ -417,7 +420,7 @@ export function BookingFlow({
           {selectedOption && (
             <>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Guests</Label>
+                <Label className="text-xs font-medium text-muted-foreground">{T("Guests")}</Label>
                 {(() => {
                   const isShared = listing.booking_mode === 'shared';
                   const maxGuests = isShared && selectedSlot?.remaining_seats != null
@@ -439,18 +442,18 @@ export function BookingFlow({
               </div>
               {price && !loadingPrice && (
                 <div className="rounded-lg bg-secondary/50 p-3 space-y-1 text-xs">
-                  <div className="flex justify-between"><span className="text-muted-foreground">Base</span><span className="font-medium text-foreground">{formatCurrency(price.base_amount, price.currency)}</span></div>
-                  {price.guest_adjustment > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Additional guests</span><span className="font-medium text-foreground">{formatCurrency(price.guest_adjustment, price.currency)}</span></div>}
-                  {price.service_fee_amount > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Service fee</span><span className="font-medium text-foreground">{formatCurrency(price.service_fee_amount, price.currency)}</span></div>}
-                  {price.tax_amount > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Tax</span><span className="font-medium text-foreground">{formatCurrency(price.tax_amount, price.currency)}</span></div>}
+                  <div className="flex justify-between"><span className="text-muted-foreground">{T("Base")}</span><span className="font-medium text-foreground">{formatCurrency(price.base_amount, price.currency)}</span></div>
+                  {price.guest_adjustment > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{T("Additional guests")}</span><span className="font-medium text-foreground">{formatCurrency(price.guest_adjustment, price.currency)}</span></div>}
+                  {price.service_fee_amount > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{T("Service fee")}</span><span className="font-medium text-foreground">{formatCurrency(price.service_fee_amount, price.currency)}</span></div>}
+                  {price.tax_amount > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{T("Tax")}</span><span className="font-medium text-foreground">{formatCurrency(price.tax_amount, price.currency)}</span></div>}
                   {listing.captain_fee_enabled && listing.captain_fee_amount > 0 && (() => {
                     const hours = selectedOption!.duration_minutes / 60;
                     const captainTotal = listing.captain_fee_type === 'per_hour' ? listing.captain_fee_amount * hours : listing.captain_fee_amount;
-                    return <div className="flex justify-between"><span className="text-muted-foreground">Captain fee{listing.captain_fee_type === 'per_hour' ? ` (${hours}h)` : ''}</span><span className="font-medium text-foreground">{formatCurrency(captainTotal, price.currency)}</span></div>;
+                    return <div className="flex justify-between"><span className="text-muted-foreground">{T("Captain fee")}{listing.captain_fee_type === 'per_hour' ? ` (${hours}h)` : ''}</span><span className="font-medium text-foreground">{formatCurrency(captainTotal, price.currency)}</span></div>;
                   })()}
                   {!listing.fuel_included && listing.fuel_estimate > 0 && (() => {
                     const hours = selectedOption!.duration_minutes / 60;
-                    return <div className="flex justify-between"><span className="text-muted-foreground">Fuel (est. {hours}h)</span><span className="font-medium text-foreground">{formatCurrency(listing.fuel_estimate * hours, price.currency)}</span></div>;
+                    return <div className="flex justify-between"><span className="text-muted-foreground">{T("Fuel (est.")} {hours}h)</span><span className="font-medium text-foreground">{formatCurrency(listing.fuel_estimate * hours, price.currency)}</span></div>;
                   })()}
                   {(() => {
                     const hours = selectedOption!.duration_minutes / 60;
@@ -459,17 +462,17 @@ export function BookingFlow({
                     const grandTotal = price.total_amount + captainTotal + fuelTotal;
                     const balanceDue = grandTotal - price.deposit_amount;
                     return <>
-                      <div className="flex justify-between border-t border-border pt-1"><span className="font-semibold text-foreground">Total</span><span className="font-bold text-foreground">{formatCurrency(grandTotal, price.currency)}</span></div>
+                      <div className="flex justify-between border-t border-border pt-1"><span className="font-semibold text-foreground">{T("Total")}</span><span className="font-bold text-foreground">{formatCurrency(grandTotal, price.currency)}</span></div>
                       {price.deposit_amount > 0 && (
-                        <div className="flex justify-between"><span className="font-medium" style={{ color: primary }}>Due now</span><span className="font-bold" style={{ color: primary }}>{formatCurrency(price.deposit_amount, price.currency)}</span></div>
+                        <div className="flex justify-between"><span className="font-medium" style={{ color: primary }}>{T("Due now")}</span><span className="font-bold" style={{ color: primary }}>{formatCurrency(price.deposit_amount, price.currency)}</span></div>
                       )}
-                      {balanceDue > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Balance due</span><span className="font-medium text-foreground">{formatCurrency(balanceDue, price.currency)}</span></div>}
+                      {balanceDue > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{T("Balance due")}</span><span className="font-medium text-foreground">{formatCurrency(balanceDue, price.currency)}</span></div>}
                     </>;
                   })()}
                 </div>
               )}
               <Button onClick={() => goToStep('datetime')} className="w-full text-primary-foreground hover:opacity-90" style={{ backgroundColor: primary }}>
-                Continue <ArrowRight className="ml-2 h-4 w-4" />
+                {T("Continue")} <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </>
           )}
@@ -480,17 +483,17 @@ export function BookingFlow({
       {step === 'datetime' && (
         <>
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-foreground">Select Date & Time</h3>
-            <button onClick={() => goToStep('package')} className="text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5 inline" /> Back</button>
+            <h3 className="text-base font-bold text-foreground">{T("Select Date & Time")}</h3>
+            <button onClick={() => goToStep('package')} className="text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5 inline" /> {T("Back")}</button>
           </div>
           <div className="rounded-xl border border-border p-3">
             <div className="flex items-center justify-between mb-3">
               <button onClick={() => setCalendarMonth(m => m.month === 0 ? { year: m.year - 1, month: 11 } : { ...m, month: m.month - 1 })} className="p-1 text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /></button>
-              <span className="text-sm font-semibold text-foreground">{firstDay.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
+              <span className="text-sm font-semibold text-foreground">{firstDay.toLocaleDateString(bookingLocale(), { month: 'long', year: 'numeric' })}</span>
               <button onClick={() => setCalendarMonth(m => m.month === 11 ? { year: m.year + 1, month: 0 } : { ...m, month: m.month + 1 })} className="p-1 text-muted-foreground hover:text-foreground"><ArrowRight className="h-4 w-4" /></button>
             </div>
             <div className="grid grid-cols-7 gap-1 text-center">
-              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <div key={i} className="text-[10px] text-muted-foreground py-1">{d}</div>)}
+              {(lang === 'es' ? ['D', 'L', 'M', 'X', 'J', 'V', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S']).map((d, i) => <div key={i} className="text-[10px] text-muted-foreground py-1">{d}</div>)}
               {Array.from({ length: startWeekday }).map((_, i) => <div key={`e${i}`} />)}
               {Array.from({ length: daysInMonth }).map((_, i) => {
                 const dayNum = i + 1;
@@ -514,14 +517,14 @@ export function BookingFlow({
               </div>
             )}
           </div>
-          {rateLimited && <p className="text-xs text-warning">Too many requests. Please slow down.</p>}
+          {rateLimited && <p className="text-xs text-warning">{T("Too many requests. Please slow down.")}</p>}
           {selectedDate && (
             <div className="space-y-2">
-              <Label className="text-xs font-medium text-muted-foreground">Available Times</Label>
+              <Label className="text-xs font-medium text-muted-foreground">{T("Available Times")}</Label>
               {loadingSlots ? (
                 <div className="flex items-center justify-center py-4"><Loader2 className="h-5 w-5 animate-spin" style={{ color: primary }} /></div>
               ) : slots.length === 0 ? (
-                <p className="text-xs text-muted-foreground py-4 text-center">No available times for this date.</p>
+                <p className="text-xs text-muted-foreground py-4 text-center">{T("No available times for this date.")}</p>
               ) : (
                 <div className="grid grid-cols-3 gap-2">
                   {slots.map((slot, i) => {
@@ -538,7 +541,7 @@ export function BookingFlow({
                         <span>{slot.start}</span>
                         {isShared && seatsLeft != null && (
                           <span className={cn('block text-[10px]', seatsLeft <= 3 ? 'text-orange-500' : 'text-muted-foreground')}>
-                            {seatsLeft} {seatsLeft === 1 ? 'seat' : 'seats'}
+                            {seatsLeft} {seatsLeft === 1 ? T('seat') : T('seats')}
                           </span>
                         )}
                       </button>
@@ -550,7 +553,7 @@ export function BookingFlow({
           )}
           {selectedSlot && (
             <Button onClick={() => goToStep('details')} className="w-full text-primary-foreground hover:opacity-90" style={{ backgroundColor: primary }}>
-              Continue <ArrowRight className="ml-2 h-4 w-4" />
+              {T("Continue")} <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           )}
         </>
@@ -560,25 +563,25 @@ export function BookingFlow({
       {step === 'details' && (
         <>
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-foreground">Your Details</h3>
-            <button onClick={() => goToStep('datetime')} className="text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5 inline" /> Back</button>
+            <h3 className="text-base font-bold text-foreground">{T("Your Details")}</h3>
+            <button onClick={() => goToStep('datetime')} className="text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5 inline" /> {T("Back")}</button>
           </div>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Full Name *</Label>
+              <Label className="text-xs font-medium text-muted-foreground">{T("Full Name *")}</Label>
               <Input value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} className="bg-card" placeholder="John Doe" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Email</Label>
+              <Label className="text-xs font-medium text-muted-foreground">{T("Email")}</Label>
               <Input type="email" value={customer.email} onChange={(e) => setCustomer({ ...customer, email: e.target.value })} className="bg-card" placeholder="john@example.com" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Phone</Label>
+              <Label className="text-xs font-medium text-muted-foreground">{T("Phone")}</Label>
               <Input type="tel" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} className="bg-card" placeholder="+1 555-0100" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Notes (optional)</Label>
-              <Textarea value={customer.notes} onChange={(e) => setCustomer({ ...customer, notes: e.target.value })} rows={2} className="resize-none bg-card" placeholder="Special requests..." />
+              <Label className="text-xs font-medium text-muted-foreground">{T("Notes (optional)")}</Label>
+              <Textarea value={customer.notes} onChange={(e) => setCustomer({ ...customer, notes: e.target.value })} rows={2} className="resize-none bg-card" placeholder={T("Special requests...")} />
             </div>
             <input type="text" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} className="hidden" tabIndex={-1} autoComplete="off" />
           </div>
@@ -592,27 +595,27 @@ export function BookingFlow({
       {step === 'review' && (
         <>
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-foreground">Review & Confirm</h3>
-            <button onClick={() => goToStep('details')} className="text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5 inline" /> Back</button>
+            <h3 className="text-base font-bold text-foreground">{T("Review & Confirm")}</h3>
+            <button onClick={() => goToStep('details')} className="text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5 inline" /> {T("Back")}</button>
           </div>
           <div className="space-y-2 rounded-xl bg-secondary/50 p-4 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Charter</span><span className="font-medium text-foreground">{selectedOption?.name}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Date</span><span className="font-medium text-foreground">{selectedDate}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Time</span><span className="font-medium text-foreground">{selectedSlot?.start} - {selectedSlot?.end}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Guests</span><span className="font-medium text-foreground">{guestCount}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Name</span><span className="font-medium text-foreground">{customer.name}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">{T("Charter")}</span><span className="font-medium text-foreground">{selectedOption?.name}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">{T("Date")}</span><span className="font-medium text-foreground">{selectedDate}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">{T("Time")}</span><span className="font-medium text-foreground">{selectedSlot?.start} - {selectedSlot?.end}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">{T("Guests")}</span><span className="font-medium text-foreground">{guestCount}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">{T("Name")}</span><span className="font-medium text-foreground">{customer.name}</span></div>
           </div>
           {price && (
             <div className="space-y-1 rounded-xl border border-border p-4 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">Base price</span><span className="font-medium text-foreground">{formatCurrency(price.total_amount, price.currency)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">{T("Base price")}</span><span className="font-medium text-foreground">{formatCurrency(price.total_amount, price.currency)}</span></div>
               {listing.captain_fee_enabled && listing.captain_fee_amount > 0 && (() => {
                 const hours = selectedOption!.duration_minutes / 60;
                 const captainTotal = listing.captain_fee_type === 'per_hour' ? listing.captain_fee_amount * hours : listing.captain_fee_amount;
-                return <div className="flex justify-between"><span className="text-muted-foreground">Captain fee{listing.captain_fee_type === 'per_hour' ? ` (${hours}h)` : ''}</span><span className="font-medium text-foreground">{formatCurrency(captainTotal, price.currency)}</span></div>;
+                return <div className="flex justify-between"><span className="text-muted-foreground">{T("Captain fee")}{listing.captain_fee_type === 'per_hour' ? ` (${hours}h)` : ''}</span><span className="font-medium text-foreground">{formatCurrency(captainTotal, price.currency)}</span></div>;
               })()}
               {!listing.fuel_included && listing.fuel_estimate > 0 && (() => {
                 const hours = selectedOption!.duration_minutes / 60;
-                return <div className="flex justify-between"><span className="text-muted-foreground">Fuel (est. {hours}h)</span><span className="font-medium text-foreground">{formatCurrency(listing.fuel_estimate * hours, price.currency)}</span></div>;
+                return <div className="flex justify-between"><span className="text-muted-foreground">{T("Fuel (est.")} {hours}h)</span><span className="font-medium text-foreground">{formatCurrency(listing.fuel_estimate * hours, price.currency)}</span></div>;
               })()}
               {(() => {
                 const hours = selectedOption!.duration_minutes / 60;
@@ -621,14 +624,14 @@ export function BookingFlow({
                 const grandTotal = price.total_amount + captainTotal + fuelTotal;
                 const balanceDue = grandTotal - price.deposit_amount;
                 return <>
-                  <div className="flex justify-between border-t border-border pt-1"><span className="font-semibold text-foreground">Total</span><span className="font-bold text-foreground">{formatCurrency(grandTotal, price.currency)}</span></div>
+                  <div className="flex justify-between border-t border-border pt-1"><span className="font-semibold text-foreground">{T("Total")}</span><span className="font-bold text-foreground">{formatCurrency(grandTotal, price.currency)}</span></div>
                   {price.deposit_amount > 0 ? (
                     <>
-                      <div className="flex justify-between"><span className="font-medium" style={{ color: primary }}>Due now</span><span className="font-bold" style={{ color: primary }}>{formatCurrency(price.deposit_amount, price.currency)}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Balance</span><span className="font-medium text-foreground">{formatCurrency(balanceDue, price.currency)}</span></div>
+                      <div className="flex justify-between"><span className="font-medium" style={{ color: primary }}>{T("Due now")}</span><span className="font-bold" style={{ color: primary }}>{formatCurrency(price.deposit_amount, price.currency)}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">{T("Balance")}</span><span className="font-medium text-foreground">{formatCurrency(balanceDue, price.currency)}</span></div>
                     </>
                   ) : (
-                    <p className="text-xs text-muted-foreground">{listing.payment_mode === 'request_only' ? 'No payment required — this is a request.' : 'No payment due at this time.'}</p>
+                    <p className="text-xs text-muted-foreground">{listing.payment_mode === 'request_only' ? T('No payment required — this is a request.') : T('No payment due at this time.')}</p>
                   )}
                 </>;
               })()}
@@ -637,7 +640,7 @@ export function BookingFlow({
           {listing.security_deposit_enabled && listing.security_deposit_amount > 0 && (
             <p className="text-xs text-muted-foreground flex items-start gap-1.5">
               <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-              A refundable security deposit of {formatCurrency(listing.security_deposit_amount, price?.currency || listing.currency)} will be held on your card and released after the charter if no damages occur.
+              {T('A refundable security deposit of')} {formatCurrency(listing.security_deposit_amount, price?.currency || listing.currency)} {T('will be held on your card and released after the charter if no damages occur.')}
             </p>
           )}
           {listing.cancellation_policy_text && (
@@ -648,12 +651,12 @@ export function BookingFlow({
             <div className="rounded-lg border border-warning/20 bg-warning/10 p-3">
               <p className="text-xs text-warning flex items-start gap-1.5">
                 <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                Online payment is not available for this business yet. Your booking will be held as a request — they will contact you to arrange payment.
+                {T('Online payment is not available for this business yet. Your booking will be held as a request — they will contact you to arrange payment.')}
               </p>
             </div>
           )}
           <Button onClick={submitBooking} disabled={submitting} className="w-full text-primary-foreground hover:opacity-90" style={{ backgroundColor: primary }}>
-            {submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Processing...</> : listing.payment_mode === 'request_only' ? 'Submit Request' : (price && price.amount_due_now > 0 && !tenantCanAcceptPayments) ? 'Submit Request' : (tenantCanAcceptPayments && listing.payment_mode !== 'request_only' && listing.payment_mode !== 'pay_at_location') ? 'Pay & Reserve' : 'Hold My Booking'}
+            {submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{T('Processing...')}</> : listing.payment_mode === 'request_only' ? T('Submit Request') : (price && price.amount_due_now > 0 && !tenantCanAcceptPayments) ? T('Submit Request') : (tenantCanAcceptPayments && listing.payment_mode !== 'request_only' && listing.payment_mode !== 'pay_at_location') ? T('Pay & Reserve') : T('Hold My Booking')}
           </Button>
         </>
       )}
