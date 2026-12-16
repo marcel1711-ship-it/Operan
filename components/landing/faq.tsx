@@ -55,8 +55,8 @@ const FAQ_ITEMS = [
     a: 'Traditional booking platforms often focus primarily on availability and checkout. OPERAN continues after the booking by coordinating customers, payments, workflows, communications, waivers, calendars, pipelines and operational follow-up from one system. One booking can trigger the entire operation.',
   },
   {
-    q: 'Can I try OPERAN before subscribing?',
-    a: 'Yes. Every plan includes a 14-day free trial with access to all features included in your selected plan. No credit card is required to start. The fastest way to get going is to see OPERAN in action — we will walk you through your operation and help you configure listings, workflows and the booking process before you commit.',
+    q: 'How much does OPERAN cost?',
+    a: 'There is no monthly subscription. A small booking fee is added at checkout and paid by your customer, so you only pay when you get booked. The exact rate depends on your fleet and booking volume — we give it to you on a short call, where we also walk you through your operation and help you configure listings, workflows and the booking process.',
   },
 ];
 
