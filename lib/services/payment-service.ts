@@ -102,6 +102,10 @@ export async function createBookingCheckout(
     paymentType = 'deposit';
   }
 
+  // Platform booking fee (paid by the customer on top of the operator's price)
+  const bookingFee = Math.max(0, Number(reservation.booking_fee_amount || 0));
+  amountDue = Math.round((amountDue + bookingFee) * 100) / 100;
+
   if (amountDue <= 0) {
     return { checkout_url: null, checkout_session_id: null, payment_id: null, status: 'failed', error: 'Amount due is zero' };
   }
@@ -122,9 +126,12 @@ export async function createBookingCheckout(
         .select('*')
         .maybeSingle();
 
-  if (commissionPct != null) {
-    // Commission is on the whole booking, collected from the first payment
-    // (never more than what is being charged now).
+  if (bookingFee > 0) {
+    // The customer paid the booking fee on top: it is exactly the platform's share.
+    platformFeeAmount = Math.min(bookingFee, amountDue);
+  } else if (commissionPct != null) {
+    // Older holds without a booking fee: commission on the whole booking,
+    // collected from the first payment (never more than what is charged now).
     const fee = (Number(reservation.total_amount) * Number(commissionPct)) / 100;
     platformFeeAmount = Math.min(Math.round(fee * 100) / 100, amountDue);
   } else if (feeConfig && feeConfig.fee_type === 'percentage') {

@@ -71,6 +71,7 @@ type PriceBreakdown = {
   base_amount: number; guest_adjustment: number; subtotal_amount: number;
   service_fee_amount: number; tax_amount: number; total_amount: number;
   deposit_amount: number; amount_due_now: number; balance_due: number;
+  booking_fee_amount?: number;
   currency: string; pricing_option_name: string; duration_minutes: number;
   payment_mode: string; deposit_type: string; deposit_percentage: number;
   balance_due_timing: string;
@@ -625,12 +626,14 @@ export function BookingFlow({
                     const hours = selectedOption!.duration_minutes / 60;
                     const captainTotal = listing.captain_fee_enabled ? (listing.captain_fee_type === 'per_hour' ? listing.captain_fee_amount * hours : listing.captain_fee_amount) : 0;
                     const fuelTotal = !listing.fuel_included ? listing.fuel_estimate * hours : 0;
-                    const grandTotal = price.total_amount + captainTotal + fuelTotal;
-                    const balanceDue = grandTotal - price.deposit_amount;
+                    const bookingFee = Number(price.booking_fee_amount || 0);
+                    const grandTotal = price.total_amount + captainTotal + fuelTotal + bookingFee;
+                    const balanceDue = grandTotal - price.deposit_amount - bookingFee;
                     return <>
+                      {bookingFee > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{T("Booking fee")}</span><span className="font-medium text-foreground">{formatCurrency(bookingFee, price.currency)}</span></div>}
                       <div className="flex justify-between border-t border-border pt-1"><span className="font-semibold text-foreground">{T("Total")}</span><span className="font-bold text-foreground">{formatCurrency(grandTotal, price.currency)}</span></div>
                       {price.deposit_amount > 0 && (
-                        <div className="flex justify-between"><span className="font-medium" style={{ color: primary }}>{T("Due now")}</span><span className="font-bold" style={{ color: primary }}>{formatCurrency(price.deposit_amount, price.currency)}</span></div>
+                        <div className="flex justify-between"><span className="font-medium" style={{ color: primary }}>{T("Due now")}</span><span className="font-bold" style={{ color: primary }}>{formatCurrency(price.deposit_amount + bookingFee, price.currency)}</span></div>
                       )}
                       {balanceDue > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{T("Balance due")}</span><span className="font-medium text-foreground">{formatCurrency(balanceDue, price.currency)}</span></div>}
                     </>;
@@ -787,13 +790,15 @@ export function BookingFlow({
                 const hours = selectedOption!.duration_minutes / 60;
                 const captainTotal = listing.captain_fee_enabled ? (listing.captain_fee_type === 'per_hour' ? listing.captain_fee_amount * hours : listing.captain_fee_amount) : 0;
                 const fuelTotal = !listing.fuel_included ? listing.fuel_estimate * hours : 0;
-                const grandTotal = price.total_amount + captainTotal + fuelTotal;
-                const balanceDue = grandTotal - price.deposit_amount;
+                const bookingFee = Number(price.booking_fee_amount || 0);
+                    const grandTotal = price.total_amount + captainTotal + fuelTotal + bookingFee;
+                const balanceDue = grandTotal - price.deposit_amount - bookingFee;
                 return <>
-                  <div className="flex justify-between border-t border-border pt-1"><span className="font-semibold text-foreground">{T("Total")}</span><span className="font-bold text-foreground">{formatCurrency(grandTotal, price.currency)}</span></div>
+                  {bookingFee > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{T("Booking fee")}</span><span className="font-medium text-foreground">{formatCurrency(bookingFee, price.currency)}</span></div>}
+                      <div className="flex justify-between border-t border-border pt-1"><span className="font-semibold text-foreground">{T("Total")}</span><span className="font-bold text-foreground">{formatCurrency(grandTotal, price.currency)}</span></div>
                   {price.deposit_amount > 0 ? (
                     <>
-                      <div className="flex justify-between"><span className="font-medium" style={{ color: primary }}>{T("Due now")}</span><span className="font-bold" style={{ color: primary }}>{formatCurrency(price.deposit_amount, price.currency)}</span></div>
+                      <div className="flex justify-between"><span className="font-medium" style={{ color: primary }}>{T("Due now")}</span><span className="font-bold" style={{ color: primary }}>{formatCurrency(price.deposit_amount + bookingFee, price.currency)}</span></div>
                       <div className="flex justify-between"><span className="text-muted-foreground">{T("Balance")}</span><span className="font-medium text-foreground">{formatCurrency(balanceDue, price.currency)}</span></div>
                     </>
                   ) : (

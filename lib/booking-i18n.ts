@@ -18,6 +18,7 @@ const ES: Record<string, string> = {
   'Base price': 'Precio base',
   'Additional guests': 'Personas adicionales',
   'Service fee': 'Cargo por servicio',
+  'Booking fee': 'Cargo por reserva',
   'Tax': 'Impuestos',
   'Captain fee': 'Capitán',
   'Fuel (est.': 'Combustible (est.',
