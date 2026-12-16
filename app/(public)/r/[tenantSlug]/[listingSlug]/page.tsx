@@ -169,7 +169,7 @@ export default function ListingDetailPage() {
                 {listing.boat_type && <span className="flex items-center gap-1"><Ship className="h-4 w-4" style={{ color: primary }} />{listing.boat_type}</span>}
                 <span className="flex items-center gap-1"><Users className="h-4 w-4" style={{ color: primary }} />{T('Up to')} {listing.capacity} {T('guests')}</span>
                 {listing.location && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" style={{ color: primary }} />{listing.location}</span>}
-                {listing.year && <span className="text-xs">{listing.year}</span>}
+                {listing.year && <span className="text-xs">{T('Built')} {listing.year}</span>}
               </div>
             </div>
 
@@ -236,7 +236,7 @@ export default function ListingDetailPage() {
           </svg>
         </a>
       )}
-      <PoweredByOperan />
+      <PoweredByOperan tenantSlug={tenantSlug} />
     </div>
   );
 }

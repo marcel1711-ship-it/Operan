@@ -240,7 +240,7 @@ function DirectBookingInner() {
           </div>
         </div>
       </main>
-      <PoweredByOperan />
+      <PoweredByOperan tenantSlug={tenantSlug} />
       <WhatsAppButton />
     </div>
   );
