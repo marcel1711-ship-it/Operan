@@ -76,7 +76,7 @@ type PriceBreakdown = {
   balance_due_timing: string;
 };
 
-type BookingStep = 'package' | 'datetime' | 'details' | 'review' | 'success';
+type BookingStep = 'pick' | 'package' | 'datetime' | 'details' | 'review' | 'success';
 
 export type BookingResult = {
   booking_reference: string;
@@ -101,7 +101,12 @@ export function BookingFlow({
   const lang = useBookingLang(); // re-render on EN/ES switch
   const { sendStepChanged, sendBookingCompleted } = useEmbedPostMessage(isEmbed);
 
-  const [step, setStep] = useState<BookingStep>('package');
+  // Date first (like the best booking widgets): calendar → times of every package that day
+  const [step, setStep] = useState<BookingStep>(pricingOptions.length > 0 ? 'pick' : 'package');
+  const [pickDate, setPickDate] = useState<string>('');
+  const [pickSlots, setPickSlots] = useState<Record<string, Slot[]>>({});
+  const [loadingPick, setLoadingPick] = useState(false);
+  const [pickAvailability, setPickAvailability] = useState<Record<string, boolean>>({});
   const [selectedOption, setSelectedOption] = useState<BookingPricingOption | null>(null);
   const [guestCount, setGuestCount] = useState(1);
   const [selectedDate, setSelectedDate] = useState<string>('');
@@ -150,6 +155,7 @@ export function BookingFlow({
 
   // Load slots when date changes
   useEffect(() => {
+    if (step !== 'datetime') return;
     if (!selectedDate || !selectedOption || !tenant || !listing) return;
     setLoadingSlots(true);
     setSelectedSlot(null);
@@ -172,7 +178,67 @@ export function BookingFlow({
         setLoadingSlots(false);
       });
     });
-  }, [selectedDate, selectedOption, tenant, listing]);
+  }, [step, selectedDate, selectedOption, tenant, listing]);
+
+  // Date-first: which days have any departure (any package) this month
+  useEffect(() => {
+    if (step !== 'pick' || pricingOptions.length === 0) return;
+    const { year, month } = calendarMonth;
+    const last = new Date(year, month + 1, 0).getDate();
+    const now0 = new Date(); now0.setHours(0, 0, 0, 0);
+    const maxD = new Date(); maxD.setDate(maxD.getDate() + (listing.maximum_advance_days || 365));
+    const dates: string[] = [];
+    for (let day = 1; day <= last; day++) {
+      const d = new Date(year, month, day);
+      if (d >= now0 && d <= maxD) dates.push(`${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
+    }
+    let active = true;
+    setPickAvailability({});
+    (async () => {
+      const avail: Record<string, boolean> = {};
+      for (let i = 0; i < dates.length; i += 5) {
+        if (!active) return;
+        const batch = dates.slice(i, i + 5);
+        const res = await Promise.all(batch.map(async (dateStr) => {
+          for (const opt of pricingOptions) {
+            const { data } = await supabase.rpc('get_public_availability', {
+              p_tenant_slug: tenant.slug, p_listing_slug: listing.slug, p_pricing_option_id: opt.id, p_date: dateStr,
+            });
+            if ((data?.slots?.length || 0) > 0) return { dateStr, ok: true };
+          }
+          return { dateStr, ok: false };
+        }));
+        for (const r of res) avail[r.dateStr] = r.ok;
+        if (active) setPickAvailability({ ...avail });
+      }
+    })().catch(() => null);
+    return () => { active = false; };
+  }, [step, calendarMonth, pricingOptions, tenant, listing]);
+
+  // Date-first: times of every package for the chosen day
+  useEffect(() => {
+    if (step !== 'pick' || !pickDate) return;
+    let active = true;
+    setLoadingPick(true);
+    Promise.all(pricingOptions.map(opt =>
+      supabase.rpc('get_public_availability', {
+        p_tenant_slug: tenant.slug, p_listing_slug: listing.slug, p_pricing_option_id: opt.id, p_date: pickDate,
+      }).then(({ data }) => [opt.id, (data?.slots || []) as Slot[]] as const)
+    )).then(entries => {
+      if (!active) return;
+      setPickSlots(Object.fromEntries(entries));
+      setLoadingPick(false);
+    }).catch(() => setLoadingPick(false));
+    return () => { active = false; };
+  }, [step, pickDate, pricingOptions, tenant, listing]);
+
+  function choosePick(opt: BookingPricingOption, slot: Slot) {
+    setSelectedOption(opt);
+    setGuestCount(Math.max(opt.minimum_guests || 1, listing.minimum_guests));
+    setSelectedDate(pickDate);
+    setSelectedSlot(slot);
+    goToStep('package');
+  }
 
   // Prefetch month availability
   useEffect(() => {
@@ -391,11 +457,111 @@ export function BookingFlow({
 
   return (
     <div className={cn('space-y-4', isEmbed ? 'p-4' : 'p-5')}>
+      {/* Step: Date first — calendar + every package's times that day */}
+      {step === 'pick' && (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-base font-bold text-foreground">{T('Choose a date')}</h3>
+            <BookingLanguageToggle />
+          </div>
+          <div className={cn('grid gap-5', isEmbed && 'md:grid-cols-[minmax(0,320px)_1fr]')}>
+            <div className="rounded-xl border border-border p-3">
+              <div className="flex items-center justify-between mb-2">
+                <button onClick={() => setCalendarMonth(m => m.month === 0 ? { year: m.year - 1, month: 11 } : { ...m, month: m.month - 1 })} className="p-1 text-muted-foreground hover:text-foreground" aria-label="Previous month"><ArrowLeft className="h-4 w-4" /></button>
+                <span className="text-sm font-semibold text-foreground capitalize">{firstDay.toLocaleDateString(bookingLocale(), { month: 'long', year: 'numeric' })}</span>
+                <button onClick={() => setCalendarMonth(m => m.month === 11 ? { year: m.year + 1, month: 0 } : { ...m, month: m.month + 1 })} className="p-1 text-muted-foreground hover:text-foreground" aria-label="Next month"><ArrowRight className="h-4 w-4" /></button>
+              </div>
+              <div className="grid grid-cols-7 gap-1 text-center">
+                {(lang === 'es' ? ['D', 'L', 'M', 'X', 'J', 'V', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S']).map((d, i) => <div key={i} className="text-[10px] text-muted-foreground py-1">{d}</div>)}
+                {Array.from({ length: startWeekday }).map((_, i) => <div key={`e${i}`} />)}
+                {Array.from({ length: daysInMonth }).map((_, i) => {
+                  const dayNum = i + 1;
+                  const d = new Date(calendarMonth.year, calendarMonth.month, dayNum);
+                  const dStr = `${calendarMonth.year}-${String(calendarMonth.month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                  const inRange = d >= today && d <= maxDate;
+                  const known = dStr in pickAvailability;
+                  const available = inRange && (!known || pickAvailability[dStr]);
+                  const selected = pickDate === dStr;
+                  return (
+                    <button key={dayNum} disabled={!available} onClick={() => setPickDate(dStr)}
+                      className={cn('aspect-square rounded-lg text-sm font-semibold transition-all',
+                        selected ? 'text-white shadow-sm' : available && known ? 'text-white hover:opacity-90' : available ? 'text-foreground hover:bg-secondary' : 'text-muted-foreground/30 cursor-not-allowed')}
+                      style={selected ? { backgroundColor: '#0f172a' } : available && known ? { backgroundColor: primary } : {}}>
+                      {dayNum}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="min-w-0">
+              {!pickDate ? (
+                <p className="text-sm text-muted-foreground py-6">{T('Pick a day to see the available times.')}</p>
+              ) : (
+                <>
+                  <p className="text-base font-semibold text-foreground capitalize mb-3">
+                    {new Date(`${pickDate}T12:00:00`).toLocaleDateString(bookingLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                  </p>
+                  {loadingPick ? (
+                    <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+                  ) : (
+                    <div className="space-y-3">
+                      {pricingOptions.map(opt => {
+                        const times = pickSlots[opt.id] || [];
+                        return (
+                          <div key={opt.id} className="rounded-xl border border-border p-3">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-sm font-semibold text-foreground">{opt.name}</span>
+                              <span className="text-sm font-bold text-foreground">{formatCurrency(opt.base_price, listing.currency)}</span>
+                            </div>
+                            <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                              <Clock className="h-3 w-3" /> {Math.floor(opt.duration_minutes / 60)}h {opt.duration_minutes % 60 > 0 ? `${opt.duration_minutes % 60}m` : ''}
+                              {opt.pricing_type === 'per_person' && <span>· {T('per person')}</span>}
+                            </div>
+                            {times.length === 0 ? (
+                              <p className="mt-2 text-xs text-muted-foreground">{T('No available times for this date.')}</p>
+                            ) : (
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                {times.map((slot, i) => (
+                                  <button key={i} onClick={() => choosePick(opt, slot)}
+                                    className="rounded-lg border px-3 py-1.5 text-sm font-semibold transition-all hover:text-white"
+                                    style={{ borderColor: primary, color: primary }}
+                                    onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = primary; e.currentTarget.style.color = '#fff'; }}
+                                    onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = ''; e.currentTarget.style.color = primary; }}>
+                                    {slot.start}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
       {/* Step: Package selection */}
       {step === 'package' && (
         <>
+          {selectedSlot && selectedOption ? (
+            <div className="flex items-start justify-between gap-3 rounded-xl border border-border p-3">
+              <div>
+                <p className="text-sm font-semibold text-foreground">{selectedOption.name}</p>
+                <p className="text-xs text-muted-foreground capitalize">
+                  {new Date(`${selectedDate}T12:00:00`).toLocaleDateString(bookingLocale(), { weekday: 'long', day: 'numeric', month: 'long' })} · {selectedSlot.start} – {selectedSlot.end}
+                </p>
+              </div>
+              <button onClick={() => { setSelectedSlot(null); goToStep('pick'); }} className="text-xs font-medium hover:underline shrink-0" style={{ color: primary }}>{T('Change')}</button>
+            </div>
+          ) : (
           <div className="flex items-center justify-between gap-2"><h3 className="text-base font-bold text-foreground">{T("Choose Your Charter")}</h3><BookingLanguageToggle /></div>
-          {pricingOptions.length === 0 ? (
+          )}
+          {selectedSlot && selectedOption ? null : pricingOptions.length === 0 ? (
             <p className="text-sm text-muted-foreground">{T("No booking options available for this listing.")}</p>
           ) : (
             <div className="space-y-2">
@@ -471,7 +637,7 @@ export function BookingFlow({
                   })()}
                 </div>
               )}
-              <Button onClick={() => goToStep('datetime')} className="w-full text-primary-foreground hover:opacity-90" style={{ backgroundColor: primary }}>
+              <Button onClick={() => goToStep(selectedSlot ? 'details' : 'datetime')} className="w-full text-primary-foreground hover:opacity-90" style={{ backgroundColor: primary }}>
                 {T("Continue")} <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </>
@@ -564,7 +730,7 @@ export function BookingFlow({
         <>
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-foreground">{T("Your Details")}</h3>
-            <button onClick={() => goToStep('datetime')} className="text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5 inline" /> {T("Back")}</button>
+            <button onClick={() => goToStep(step === 'details' ? 'package' : 'datetime')} className="text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5 inline" /> {T("Back")}</button>
           </div>
           <div className="space-y-3">
             <div className="space-y-1.5">

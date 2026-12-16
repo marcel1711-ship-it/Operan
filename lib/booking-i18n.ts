@@ -8,6 +8,9 @@ export type BookingLang = 'en' | 'es';
 
 const ES: Record<string, string> = {
   'Choose Your Charter': 'Elige tu salida',
+  'Choose a date': 'Elige una fecha',
+  'Pick a day to see the available times.': 'Elige un día para ver los horarios disponibles.',
+  'Change': 'Cambiar',
   'No booking options available for this listing.': 'No hay opciones de reserva para este barco.',
   'per person': 'por persona',
   'Guests': 'Personas',

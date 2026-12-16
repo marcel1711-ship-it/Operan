@@ -45,7 +45,7 @@
     var path = target.boat
       ? '/booking/' + encodeURIComponent(target.business) + '/' + encodeURIComponent(target.boat)
       : '/r/' + encodeURIComponent(target.business);
-    var src = ORIGIN + path + '?embed=1' + (lang ? '&lang=' + lang : '');
+    var src = ORIGIN + path + '?embed=1&popup=1' + (lang ? '&lang=' + lang : '');
 
     overlay = document.createElement('div');
     overlay.setAttribute('role', 'dialog');
@@ -57,7 +57,7 @@
     var mobile = window.innerWidth < 640;
     panel.style.cssText = mobile
       ? 'position:relative;width:100%;height:100%;background:#fff;border-radius:0;overflow:hidden;'
-      : 'position:relative;width:100%;max-width:560px;height:min(90vh,860px);background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35);';
+      : 'position:relative;width:100%;max-width:980px;height:min(92vh,900px);background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35);';
     if (mobile) overlay.style.padding = '0';
 
     var btn = document.createElement('button');

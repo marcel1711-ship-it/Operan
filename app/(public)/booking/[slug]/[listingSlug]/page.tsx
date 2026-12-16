@@ -7,6 +7,7 @@ import { PoweredByOperan } from '@/components/powered-by-operan';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 import { useEmbedPostMessage } from '@/hooks/use-embed-postmessage';
+import { T, useBookingLang } from '@/lib/booking-i18n';
 import {
   BookingFlow,
   type BookingTenant,
@@ -25,6 +26,7 @@ export default function DirectBookingPage() {
 }
 
 function DirectBookingInner() {
+  useBookingLang(); // re-render on EN/ES switch
   const params = useParams();
   const searchParams = useSearchParams();
   const tenantSlug = params.slug as string;
@@ -131,9 +133,9 @@ function DirectBookingInner() {
   // Embed mode: minimal chrome, just the booking flow
   if (isEmbed) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="theme-light min-h-screen bg-slate-50">
         {/* Compact header with tenant name only */}
-        <div className="flex items-center justify-between border-b border-border bg-card px-4 py-3">
+        <div className="flex items-center justify-between border-b border-border bg-white px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2">
             {tenant.logo_url ? (
               <img src={tenant.logo_url} alt={tenant.name} className="h-7 w-auto max-w-[180px] rounded-md object-contain" />
@@ -144,26 +146,29 @@ function DirectBookingInner() {
             )}
             <span className="text-sm font-bold text-foreground">{tenant.name}</span>
           </div>
-          <button
-            onClick={() => sendClose()}
-            className="text-xs text-muted-foreground hover:text-foreground"
-            aria-label="Close booking"
-          >
-            ✕
-          </button>
+          {/* Inside the website pop-up the pop-up has its own close button */}
+          {searchParams.get('popup') !== '1' && (
+            <button
+              onClick={() => sendClose()}
+              className="text-xs text-muted-foreground hover:text-foreground"
+              aria-label="Close booking"
+            >
+              ✕
+            </button>
+          )}
         </div>
 
         {/* Listing name + quick info */}
-        <div className="border-b border-border bg-card px-4 py-2.5">
+        <div className="border-b border-border bg-white px-4 py-2.5 sm:px-6">
           <h1 className="text-base font-bold text-foreground">{listing.name}</h1>
           <div className="mt-0.5 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
-            <span className="flex items-center gap-1"><Users className="h-3 w-3" style={{ color: primary }} />Up to {listing.capacity} guests</span>
+            <span className="flex items-center gap-1"><Users className="h-3 w-3" style={{ color: primary }} />{T('Up to')} {listing.capacity} {T('guests')}</span>
             {listing.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" style={{ color: primary }} />{listing.location}</span>}
           </div>
         </div>
 
         {/* Booking flow */}
-        <div className="rounded-2xl border border-border bg-card shadow-sm mx-2 mt-3 mb-4">
+        <div className="rounded-2xl border border-border bg-white shadow-sm mx-2 mt-3 mb-4 sm:mx-6">
           <BookingFlow
             tenant={tenant}
             listing={listing}
