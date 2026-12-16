@@ -1,5 +1,6 @@
 'use client';
 
+import { D } from '@/lib/dashboard-i18n';
 import { useState, useMemo, useCallback } from 'react';
 import {
   Globe, Copy, Check, Code2, ExternalLink, Frame, Anchor,
@@ -44,7 +45,7 @@ export function WebsitePublishingSection({ tenantSlug }: { tenantSlug: string })
   return (
     <section className="rounded-2xl border border-border bg-[var(--card-bg)] p-6 shadow-sm">
       <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
-        <Globe className="h-4 w-4 text-[var(--brand-primary)]" /> Website Publishing
+        <Globe className="h-4 w-4 text-[var(--brand-primary)]" /> {D("Website Publishing")}
       </h2>
       <p className="mt-1 text-xs text-muted-foreground">
         Tenant-wide integration tools for showing all your listings on your external website.
@@ -57,7 +58,7 @@ export function WebsitePublishingSection({ tenantSlug }: { tenantSlug: string })
           <div className="flex items-start gap-2">
             <Code2 className="h-4 w-4 text-[var(--brand-primary)] mt-0.5 shrink-0" />
             <div>
-              <h4 className="text-sm font-semibold text-foreground">Booking button for your website (recommended)</h4>
+              <h4 className="text-sm font-semibold text-foreground">{D("Booking button for your website (recommended)")}</h4>
               <p className="text-[11px] text-muted-foreground">
                 Your &quot;Book now&quot; buttons open the booking in a pop-up over your own website. Works with Wix, WordPress, Squarespace and any site.
               </p>
@@ -86,7 +87,7 @@ export function WebsitePublishingSection({ tenantSlug }: { tenantSlug: string })
           </div>
           <a href="/demo/popup-test.html" target="_blank" rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--brand-primary)] hover:underline">
-            <Eye className="h-3.5 w-3.5" /> See an example
+            <Eye className="h-3.5 w-3.5" /> {D("See an example")}
           </a>
         </div>
 
@@ -95,8 +96,8 @@ export function WebsitePublishingSection({ tenantSlug }: { tenantSlug: string })
           <div className="flex items-start gap-2">
             <Anchor className="h-4 w-4 text-[var(--brand-primary)] mt-0.5 shrink-0" />
             <div>
-              <h4 className="text-sm font-semibold text-foreground">Public Catalog URL</h4>
-              <p className="text-[11px] text-muted-foreground">A page showing all your active listings.</p>
+              <h4 className="text-sm font-semibold text-foreground">{D("Public Catalog URL")}</h4>
+              <p className="text-[11px] text-muted-foreground">{D("A page showing all your active listings.")}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -119,8 +120,8 @@ export function WebsitePublishingSection({ tenantSlug }: { tenantSlug: string })
           <div className="flex items-start gap-2">
             <Frame className="h-4 w-4 text-[var(--brand-primary)] mt-0.5 shrink-0" />
             <div>
-              <h4 className="text-sm font-semibold text-foreground">All-Listings Widget</h4>
-              <p className="text-[11px] text-muted-foreground">Embed a browseable grid of all your listings on your website.</p>
+              <h4 className="text-sm font-semibold text-foreground">{D("All-Listings Widget")}</h4>
+              <p className="text-[11px] text-muted-foreground">{D("Embed a browseable grid of all your listings on your website.")}</p>
             </div>
           </div>
           <div className="flex items-start gap-2">
@@ -130,27 +131,27 @@ export function WebsitePublishingSection({ tenantSlug }: { tenantSlug: string })
             </Button>
           </div>
           <p className="text-[10px] text-muted-foreground">
-            Paste this into your website HTML where you want the listings grid to appear.
+            {D("Paste this into your website HTML where you want the listings grid to appear.")}
           </p>
         </div>
 
         {/* Installation Info */}
         <div className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-card p-4">
           <div className="space-y-1">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Website URL</p>
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{D("Website URL")}</p>
             <p className="text-sm text-foreground">{tenantSlug ? `/${tenantSlug}` : 'Not set'}</p>
           </div>
           <div className="space-y-1">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Installation Method</p>
-            <p className="text-sm text-foreground">Iframe Embed</p>
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{D("Installation Method")}</p>
+            <p className="text-sm text-foreground">{D("Iframe Embed")}</p>
           </div>
           <div className="space-y-1">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Widget Status</p>
-            <Badge className="bg-green-500/15 text-green-600 border-0">Ready</Badge>
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{D("Widget Status")}</p>
+            <Badge className="bg-green-500/15 text-green-600 border-0">{D("Ready")}</Badge>
           </div>
           <div className="space-y-1">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Published Listings</p>
-            <p className="text-sm text-foreground">Managed per-listing</p>
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{D("Published Listings")}</p>
+            <p className="text-sm text-foreground">{D("Managed per-listing")}</p>
           </div>
         </div>
 
@@ -159,12 +160,12 @@ export function WebsitePublishingSection({ tenantSlug }: { tenantSlug: string })
           <div className="flex items-start gap-2">
             <AlertCircle className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <p className="text-xs font-medium text-blue-700">How to install</p>
+              <p className="text-xs font-medium text-blue-700">{D("How to install")}</p>
               <ol className="text-[11px] text-blue-600 space-y-0.5 pl-4 list-decimal">
-                <li>Copy the All-Listings Widget code above.</li>
-                <li>Open your website editor or HTML file.</li>
-                <li>Paste the code where you want the listings grid to appear.</li>
-                <li>Save and publish your page.</li>
+                <li>{D("Copy the All-Listings Widget code above.")}</li>
+                <li>{D("Open your website editor or HTML file.")}</li>
+                <li>{D("Paste the code where you want the listings grid to appear.")}</li>
+                <li>{D("Save and publish your page.")}</li>
                 <li>For individual listing booking buttons, open each listing&apos;s editor and use the Website & Booking tab.</li>
               </ol>
             </div>
@@ -190,7 +191,7 @@ function PreviewModal({ url, mode, onClose, onModeChange }: { url: string; mode:
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
       <div className="relative w-full max-w-3xl rounded-2xl bg-card shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <span className="text-sm font-semibold text-foreground">Preview</span>
+          <span className="text-sm font-semibold text-foreground">{D("Preview")}</span>
           <div className="flex items-center gap-2">
             <button onClick={() => onModeChange('desktop')} className={`rounded-lg p-1.5 ${mode === 'desktop' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
               <Monitor className="h-4 w-4" />

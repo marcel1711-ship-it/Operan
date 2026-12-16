@@ -1,5 +1,6 @@
 'use client';
 
+import { D } from '@/lib/dashboard-i18n';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Plus, Ship, Trash2, Pencil, X, Loader2, Anchor, DollarSign,
@@ -524,7 +525,7 @@ export default function ListingsPage() {
               <Ship className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-foreground">Listings</h1>
+              <h1 className="text-lg font-bold tracking-tight text-foreground">{D("Listings")}</h1>
               <p className="text-xs text-muted-foreground">{listings.length} listings · {listings.filter(l => l.is_active).length} active</p>
             </div>
           </div>
@@ -532,7 +533,7 @@ export default function ListingsPage() {
             {tenant && (
               <a href={`/r/${tenant.slug}`} target="_blank" rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-[var(--card-bg)] px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary">
-                <ExternalLink className="h-4 w-4" /> View Public Page
+                <ExternalLink className="h-4 w-4" /> {D("View Public Page")}
               </a>
             )}
             {planConfig.maxListings < Infinity && (
@@ -541,7 +542,7 @@ export default function ListingsPage() {
               </span>
             )}
             <Button onClick={openCreate} disabled={listingLimitReached} className="bg-[var(--brand-primary)] text-primary-foreground hover:bg-primary/90">
-              <Plus className="mr-2 h-4 w-4" /> New Listing
+              <Plus className="mr-2 h-4 w-4" /> {D("New Listing")}
             </Button>
           </div>
         </div>
@@ -560,8 +561,8 @@ export default function ListingsPage() {
         ) : listings.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-4 py-20">
             <Anchor className="h-12 w-12 text-muted-foreground/40" />
-            <p className="text-sm text-muted-foreground">No listings yet. Create your first listing to get started.</p>
-            <Button onClick={openCreate} className="bg-[var(--brand-primary)] text-primary-foreground"><Plus className="mr-2 h-4 w-4" />New Listing</Button>
+            <p className="text-sm text-muted-foreground">{D("No listings yet. Create your first listing to get started.")}</p>
+            <Button onClick={openCreate} className="bg-[var(--brand-primary)] text-primary-foreground"><Plus className="mr-2 h-4 w-4" />{D("New Listing")}</Button>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -592,11 +593,11 @@ export default function ListingsPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       {readiness.ready ? (
-                        <Badge className="bg-[rgba(99,119,255,0.10)] text-xs text-[var(--brand-primary)]"><CheckCircle2 className="mr-1 h-3 w-3" />Ready for Booking</Badge>
+                        <Badge className="bg-[rgba(99,119,255,0.10)] text-xs text-[var(--brand-primary)]"><CheckCircle2 className="mr-1 h-3 w-3" />{D("Ready for Booking")}</Badge>
                       ) : (
-                        <Badge className="bg-[rgba(251,191,36,0.12)] text-xs text-[#FCD34D]"><AlertCircle className="mr-1 h-3 w-3" />Config Incomplete</Badge>
+                        <Badge className="bg-[rgba(251,191,36,0.12)] text-xs text-[#FCD34D]"><AlertCircle className="mr-1 h-3 w-3" />{D("Config Incomplete")}</Badge>
                       )}
-                      {l.online_booking_enabled && <Badge className="bg-[rgba(99,119,255,0.10)] text-xs text-[var(--brand-primary)]">Online Booking</Badge>}
+                      {l.online_booking_enabled && <Badge className="bg-[rgba(99,119,255,0.10)] text-xs text-[var(--brand-primary)]">{D("Online Booking")}</Badge>}
                     </div>
                     {l.external_calendar_url && (
                       <div className="flex items-center gap-1.5 text-[10px]">
@@ -612,7 +613,7 @@ export default function ListingsPage() {
                         ) : (
                           <>
                             <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                            <span className="text-muted-foreground">Pending sync</span>
+                            <span className="text-muted-foreground">{D("Pending sync")}</span>
                           </>
                         )}
                       </div>
@@ -620,7 +621,7 @@ export default function ListingsPage() {
                     {workerHealth && (
                       <div className="flex items-center gap-1.5 text-[10px]">
                         <Zap className="h-3 w-3 text-[var(--brand-primary)]" />
-                        <span className="font-medium text-[var(--brand-primary)]">Automations</span>
+                        <span className="font-medium text-[var(--brand-primary)]">{D("Automations")}</span>
                         {(() => {
                           const minAgo = Math.round((Date.now() - new Date(workerHealth.last_check).getTime()) / 60000);
                           const healthy = workerHealth.success && minAgo < 10;
@@ -687,47 +688,47 @@ export default function ListingsPage() {
           {tab === 'basic' && (
             <div className="space-y-4 py-2">
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Listing Name *</Label>
-                <Input value={form.name || ''} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Sea Ray 230 Sundancer" className="bg-[var(--card-bg)]" />
+                <Label className="text-xs font-medium text-muted-foreground">{D("Listing Name *")}</Label>
+                <Input value={form.name || ''} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={D("e.g. Sea Ray 230 Sundancer")} className="bg-[var(--card-bg)]" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">URL Slug</Label>
-                  <Input value={form.slug || ''} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="auto-generated from name" className="bg-[var(--card-bg)]" />
+                  <Label className="text-xs font-medium text-muted-foreground">{D("URL Slug")}</Label>
+                  <Input value={form.slug || ''} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder={D("auto-generated from name")} className="bg-[var(--card-bg)]" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Listing Type</Label>
-                  <Input value={form.listing_type || 'boat'} onChange={(e) => setForm({ ...form, listing_type: e.target.value })} placeholder="boat, yacht, tour..." className="bg-[var(--card-bg)]" />
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Listing Type")}</Label>
+                  <Input value={form.listing_type || 'boat'} onChange={(e) => setForm({ ...form, listing_type: e.target.value })} placeholder={D("boat, yacht, tour...")} className="bg-[var(--card-bg)]" />
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Booking Mode</Label>
+                <Label className="text-xs font-medium text-muted-foreground">{D("Booking Mode")}</Label>
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button"
                     onClick={() => setForm({ ...form, booking_mode: 'private' })}
                     className={`rounded-lg border-2 p-3 text-left transition-all ${form.booking_mode === 'shared' ? 'border-[var(--border-color)] opacity-60' : 'border-[var(--accent-color)]'}`}>
-                    <div className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Private Charter</div>
-                    <div className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>One booking blocks the entire slot</div>
+                    <div className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>{D("Private Charter")}</div>
+                    <div className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>{D("One booking blocks the entire slot")}</div>
                   </button>
                   <button type="button"
                     onClick={() => setForm({ ...form, booking_mode: 'shared' })}
                     className={`rounded-lg border-2 p-3 text-left transition-all ${form.booking_mode === 'shared' ? 'border-[var(--accent-color)]' : 'border-[var(--border-color)] opacity-60'}`}>
-                    <div className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Shared Experience</div>
-                    <div className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>Multiple bookings per slot up to capacity</div>
+                    <div className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>{D("Shared Experience")}</div>
+                    <div className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>{D("Multiple bookings per slot up to capacity")}</div>
                   </button>
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">External Calendar (TimeTree)</Label>
+                <Label className="text-xs font-medium text-muted-foreground">{D("External Calendar (TimeTree)")}</Label>
                 <Input value={form.external_calendar_url || ''} onChange={(e) => setForm({ ...form, external_calendar_url: e.target.value || null })} placeholder="https://timetreeapp.com/calendars/..." className="bg-[var(--card-bg)]" />
-                {form.external_calendar_url && <p className="text-[10px] text-muted-foreground">Events from this calendar will automatically block availability via the Chrome extension.</p>}
+                {form.external_calendar_url && <p className="text-[10px] text-muted-foreground">{D("Events from this calendar will automatically block availability via the Chrome extension.")}</p>}
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Short Description</Label>
-                <Input value={form.short_description || ''} onChange={(e) => setForm({ ...form, short_description: e.target.value })} placeholder="One-line summary for cards" className="bg-[var(--card-bg)]" />
+                <Label className="text-xs font-medium text-muted-foreground">{D("Short Description")}</Label>
+                <Input value={form.short_description || ''} onChange={(e) => setForm({ ...form, short_description: e.target.value })} placeholder={D("One-line summary for cards")} className="bg-[var(--card-bg)]" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Full Description</Label>
+                <Label className="text-xs font-medium text-muted-foreground">{D("Full Description")}</Label>
                 <Textarea value={form.full_description || form.description || ''} onChange={(e) => setForm({ ...form, full_description: e.target.value, description: e.target.value })} rows={3} className="resize-none bg-[var(--card-bg)]" />
               </div>
               <div className="grid grid-cols-3 gap-3">
@@ -736,56 +737,56 @@ export default function ListingsPage() {
                   <Input type="number" value={form.capacity ?? ''} onChange={(e) => setForm({ ...form, capacity: e.target.value === '' ? undefined : parseInt(e.target.value) })} className="bg-[var(--card-bg)]" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Min Guests</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Min Guests")}</Label>
                   <Input type="number" value={form.minimum_guests ?? ''} onChange={(e) => setForm({ ...form, minimum_guests: e.target.value === '' ? undefined : parseInt(e.target.value) })} className="bg-[var(--card-bg)]" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Length (ft)</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Length (ft)")}</Label>
                   <Input type="number" value={form.length_ft ?? ''} onChange={(e) => setForm({ ...form, length_ft: e.target.value === '' ? undefined : parseFloat(e.target.value) })} className="bg-[var(--card-bg)]" />
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Boat Type</Label>
-                  <Input value={form.boat_type || ''} onChange={(e) => setForm({ ...form, boat_type: e.target.value })} placeholder="Yacht" className="bg-[var(--card-bg)]" />
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Boat Type")}</Label>
+                  <Input value={form.boat_type || ''} onChange={(e) => setForm({ ...form, boat_type: e.target.value })} placeholder={D("Yacht")} className="bg-[var(--card-bg)]" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Year</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Year")}</Label>
                   <Input type="number" value={form.year ?? ''} onChange={(e) => setForm({ ...form, year: e.target.value === '' ? undefined : parseInt(e.target.value) })} className="bg-[var(--card-bg)]" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Location</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Location")}</Label>
                   <Input value={form.location || ''} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="Marina Bay, FL" className="bg-[var(--card-bg)]" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Currency</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Currency")}</Label>
                   <Input value={form.currency || 'USD'} onChange={(e) => setForm({ ...form, currency: e.target.value })} className="bg-[var(--card-bg)]" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Timezone</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Timezone")}</Label>
                   <Input value={form.timezone || 'America/New_York'} onChange={(e) => setForm({ ...form, timezone: e.target.value })} className="bg-[var(--card-bg)]" />
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Amenities (comma separated)</Label>
-                <Input value={(form.amenities || []).join(', ')} onChange={(e) => setForm({ ...form, amenities: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })} placeholder="Cooler, Sound System, GPS" className="bg-[var(--card-bg)]" />
+                <Label className="text-xs font-medium text-muted-foreground">{D("Amenities (comma separated)")}</Label>
+                <Input value={(form.amenities || []).join(', ')} onChange={(e) => setForm({ ...form, amenities: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })} placeholder={D("Cooler, Sound System, GPS")} className="bg-[var(--card-bg)]" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Meeting Point</Label>
-                <Input value={form.meeting_point || ''} onChange={(e) => setForm({ ...form, meeting_point: e.target.value })} placeholder="Dock A, Slip 12" className="bg-[var(--card-bg)]" />
+                <Label className="text-xs font-medium text-muted-foreground">{D("Meeting Point")}</Label>
+                <Input value={form.meeting_point || ''} onChange={(e) => setForm({ ...form, meeting_point: e.target.value })} placeholder={D("Dock A, Slip 12")} className="bg-[var(--card-bg)]" />
               </div>
               <div className="flex items-center gap-3">
                 <Switch checked={form.is_active ?? true} onCheckedChange={(v) => setForm({ ...form, is_active: v })} />
-                <Label className="text-sm text-muted-foreground">Visible on public page</Label>
+                <Label className="text-sm text-muted-foreground">{D("Visible on public page")}</Label>
               </div>
 
               {/* Photos */}
               <div className="space-y-2">
-                <Label className="text-xs font-medium text-muted-foreground">Photos</Label>
+                <Label className="text-xs font-medium text-muted-foreground">{D("Photos")}</Label>
                 {!editing && (
-                  <p className="text-xs text-[#FCD34D]">Save the listing first before uploading photos.</p>
+                  <p className="text-xs text-[#FCD34D]">{D("Save the listing first before uploading photos.")}</p>
                 )}
                 {editing && (
                   <>
@@ -811,7 +812,7 @@ export default function ListingsPage() {
                         ) : (
                           <div className="flex flex-col items-center gap-1">
                             <Upload className="h-5 w-5" />
-                            <span className="text-[10px]">Upload</span>
+                            <span className="text-[10px]">{D("Upload")}</span>
                           </div>
                         )}
                       </button>
@@ -824,7 +825,7 @@ export default function ListingsPage() {
                       className="hidden"
                       onChange={(e) => { if (e.target.files?.length) uploadPhotos(e.target.files); e.target.value = ''; }}
                     />
-                    <p className="text-[10px] text-muted-foreground">Click the upload button to add photos. The first photo is used as the cover image.</p>
+                    <p className="text-[10px] text-muted-foreground">{D("Click the upload button to add photos. The first photo is used as the cover image.")}</p>
                   </>
                 )}
               </div>
@@ -835,7 +836,7 @@ export default function ListingsPage() {
           {tab === 'pricing' && (
             <div className="space-y-4 py-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-foreground">Pricing Options</h3>
+                <h3 className="text-sm font-semibold text-foreground">{D("Pricing Options")}</h3>
                 <Button size="sm" variant="outline" onClick={() => {
                   if (!editing) { setError('Save the listing first'); return; }
                   setPricingOptions([...pricingOptions, {
@@ -845,19 +846,19 @@ export default function ListingsPage() {
                     start_time_restriction: null, is_active: true, sort_order: pricingOptions.length,
                   }]);
                 }}>
-                  <Plus className="mr-1 h-3.5 w-3.5" /> Add Option
+                  <Plus className="mr-1 h-3.5 w-3.5" /> {D("Add Option")}
                 </Button>
               </div>
-              {saveSuccess && <p className="text-xs text-primary">Saved successfully!</p>}
-              {!editing && <p className="text-xs text-[#FCD34D]">Save the listing first before adding pricing options.</p>}
+              {saveSuccess && <p className="text-xs text-primary">{D("Saved successfully!")}</p>}
+              {!editing && <p className="text-xs text-[#FCD34D]">{D("Save the listing first before adding pricing options.")}</p>}
               {pricingOptions.length === 0 && editing && (
-                <p className="text-xs text-muted-foreground">No pricing options yet. Add at least one to enable online booking.</p>
+                <p className="text-xs text-muted-foreground">{D("No pricing options yet. Add at least one to enable online booking.")}</p>
               )}
               <div className="space-y-3">
                 {pricingOptions.map((opt, idx) => (
                   <div key={idx} className="rounded-xl border border-border bg-card p-3 space-y-3">
                     <div className="grid grid-cols-2 gap-2">
-                      <Input placeholder="Option name (e.g. 4 Hours)" value={opt.name}
+                      <Input placeholder={D("Option name (e.g. 4 Hours)")} value={opt.name}
                         onChange={(e) => { const next = [...pricingOptions]; next[idx] = { ...opt, name: e.target.value }; setPricingOptions(next); }}
                         className="bg-[var(--card-bg)] text-sm" />
                       <Select value={opt.pricing_type} onValueChange={(v) => { const next = [...pricingOptions]; next[idx] = { ...opt, pricing_type: v }; setPricingOptions(next); }}>
@@ -869,19 +870,19 @@ export default function ListingsPage() {
                     </div>
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <Label className="text-[10px] text-muted-foreground">Duration (min)</Label>
+                        <Label className="text-[10px] text-muted-foreground">{D("Duration (min)")}</Label>
                         <Input type="number" value={opt.duration_minutes}
                           onChange={(e) => { const next = [...pricingOptions]; next[idx] = { ...opt, duration_minutes: parseInt(e.target.value) || 60 }; setPricingOptions(next); }}
                           className="bg-[var(--card-bg)] text-sm" />
                       </div>
                       <div>
-                        <Label className="text-[10px] text-muted-foreground">Base Price</Label>
+                        <Label className="text-[10px] text-muted-foreground">{D("Base Price")}</Label>
                         <Input type="number" step="0.01" value={opt.base_price}
                           onChange={(e) => { const next = [...pricingOptions]; next[idx] = { ...opt, base_price: parseFloat(e.target.value) || 0 }; setPricingOptions(next); }}
                           className="bg-[var(--card-bg)] text-sm" />
                       </div>
                       <div>
-                        <Label className="text-[10px] text-muted-foreground">Start Time</Label>
+                        <Label className="text-[10px] text-muted-foreground">{D("Start Time")}</Label>
                         <Input type="time" value={opt.start_time_restriction || ''}
                           onChange={(e) => { const next = [...pricingOptions]; next[idx] = { ...opt, start_time_restriction: e.target.value || null }; setPricingOptions(next); }}
                           className="bg-[var(--card-bg)] text-sm" />
@@ -890,13 +891,13 @@ export default function ListingsPage() {
                     {opt.pricing_type === 'flat_plus_additional_guest' && (
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <Label className="text-[10px] text-muted-foreground">Included Guests</Label>
+                          <Label className="text-[10px] text-muted-foreground">{D("Included Guests")}</Label>
                           <Input type="number" value={opt.included_guests}
                             onChange={(e) => { const next = [...pricingOptions]; next[idx] = { ...opt, included_guests: parseInt(e.target.value) || 0 }; setPricingOptions(next); }}
                             className="bg-[var(--card-bg)] text-sm" />
                         </div>
                         <div>
-                          <Label className="text-[10px] text-muted-foreground">Add'l Guest Price</Label>
+                          <Label className="text-[10px] text-muted-foreground">{D("Add'l Guest Price")}</Label>
                           <Input type="number" step="0.01" value={opt.price_per_additional_guest}
                             onChange={(e) => { const next = [...pricingOptions]; next[idx] = { ...opt, price_per_additional_guest: parseFloat(e.target.value) || 0 }; setPricingOptions(next); }}
                             className="bg-[var(--card-bg)] text-sm" />
@@ -927,7 +928,7 @@ export default function ListingsPage() {
           {tab === 'deposit' && (
             <div className="space-y-4 py-2">
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Payment Mode</Label>
+                <Label className="text-xs font-medium text-muted-foreground">{D("Payment Mode")}</Label>
                 <Select value={form.payment_mode || 'deposit'} onValueChange={(v) => setForm({ ...form, payment_mode: v })}>
                   <SelectTrigger className="bg-[var(--card-bg)]"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -938,7 +939,7 @@ export default function ListingsPage() {
               {form.payment_mode === 'deposit' && (
                 <>
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-muted-foreground">Deposit Type</Label>
+                    <Label className="text-xs font-medium text-muted-foreground">{D("Deposit Type")}</Label>
                     <Select value={form.deposit_type || 'percentage'} onValueChange={(v) => setForm({ ...form, deposit_type: v })}>
                       <SelectTrigger className="bg-[var(--card-bg)]"><SelectValue /></SelectTrigger>
                       <SelectContent>
@@ -948,15 +949,15 @@ export default function ListingsPage() {
                   </div>
                   {form.deposit_type === 'percentage' && (
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-medium text-muted-foreground">Deposit Percentage (%)</Label>
+                      <Label className="text-xs font-medium text-muted-foreground">{D("Deposit Percentage (%)")}</Label>
                       <Input type="number" min="0" max="100" step="1" value={form.deposit_percentage ?? 30}
                         onChange={(e) => setForm({ ...form, deposit_percentage: parseFloat(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
-                      <p className="text-[10px] text-muted-foreground">Percentage of total to collect as deposit. Not hardcoded — each listing can have its own value.</p>
+                      <p className="text-[10px] text-muted-foreground">{D("Percentage of total to collect as deposit. Not hardcoded — each listing can have its own value.")}</p>
                     </div>
                   )}
                   {form.deposit_type === 'fixed' && (
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-medium text-muted-foreground">Fixed Deposit Amount</Label>
+                      <Label className="text-xs font-medium text-muted-foreground">{D("Fixed Deposit Amount")}</Label>
                       <Input type="number" step="0.01" value={form.deposit_fixed_amount ?? 0}
                         onChange={(e) => setForm({ ...form, deposit_fixed_amount: parseFloat(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
                     </div>
@@ -964,39 +965,39 @@ export default function ListingsPage() {
                 </>
               )}
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Hold Duration (minutes)</Label>
+                <Label className="text-xs font-medium text-muted-foreground">{D("Hold Duration (minutes)")}</Label>
                 <Input type="number" min="5" step="5" value={form.hold_duration_minutes ?? 15}
                   onChange={(e) => setForm({ ...form, hold_duration_minutes: parseInt(e.target.value) || 15 })} className="bg-[var(--card-bg)]" />
-                <p className="text-[10px] text-muted-foreground">How long a booking hold lasts before expiring. Default: 15 minutes.</p>
+                <p className="text-[10px] text-muted-foreground">{D("How long a booking hold lasts before expiring. Default: 15 minutes.")}</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Tax (%)</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Tax (%)")}</Label>
                   <Input type="number" min="0" max="100" step="0.01" value={form.tax_percentage ?? 0}
                     onChange={(e) => setForm({ ...form, tax_percentage: parseFloat(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Service Fee Type</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Service Fee Type")}</Label>
                   <Select value={form.service_fee_type || 'none'} onValueChange={(v) => setForm({ ...form, service_fee_type: v })}>
                     <SelectTrigger className="bg-[var(--card-bg)]"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">None</SelectItem>
-                      <SelectItem value="percentage">Percentage</SelectItem>
-                      <SelectItem value="fixed">Fixed Amount</SelectItem>
+                      <SelectItem value="none">{D("None")}</SelectItem>
+                      <SelectItem value="percentage">{D("Percentage")}</SelectItem>
+                      <SelectItem value="fixed">{D("Fixed Amount")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
               {form.service_fee_type === 'percentage' && (
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Service Fee (%)</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Service Fee (%)")}</Label>
                   <Input type="number" min="0" step="0.01" value={form.service_fee_percentage ?? 0}
                     onChange={(e) => setForm({ ...form, service_fee_percentage: parseFloat(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
                 </div>
               )}
               {form.service_fee_type === 'fixed' && (
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Service Fee (Fixed)</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Service Fee (Fixed)")}</Label>
                   <Input type="number" step="0.01" value={form.service_fee_fixed_amount ?? 0}
                     onChange={(e) => setForm({ ...form, service_fee_fixed_amount: parseFloat(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
                 </div>
@@ -1004,25 +1005,25 @@ export default function ListingsPage() {
               <div className="border-t border-border pt-4 mt-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label className="text-xs font-medium text-foreground">Captain Fee</Label>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">Add an optional captain fee as a separate line item. Not included in deposit calculation.</p>
+                    <Label className="text-xs font-medium text-foreground">{D("Captain Fee")}</Label>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{D("Add an optional captain fee as a separate line item. Not included in deposit calculation.")}</p>
                   </div>
                   <Switch checked={form.captain_fee_enabled ?? false} onCheckedChange={(v) => setForm({ ...form, captain_fee_enabled: v })} />
                 </div>
                 {form.captain_fee_enabled && (
                   <div className="grid grid-cols-2 gap-3 mt-3">
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-medium text-muted-foreground">Captain Fee ($)</Label>
+                      <Label className="text-xs font-medium text-muted-foreground">{D("Captain Fee ($)")}</Label>
                       <Input type="number" min="0" step="25" value={form.captain_fee_amount ?? 0}
                         onChange={(e) => setForm({ ...form, captain_fee_amount: parseFloat(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-medium text-muted-foreground">Fee Type</Label>
+                      <Label className="text-xs font-medium text-muted-foreground">{D("Fee Type")}</Label>
                       <Select value={form.captain_fee_type || 'per_trip'} onValueChange={(v) => setForm({ ...form, captain_fee_type: v })}>
                         <SelectTrigger className="bg-[var(--card-bg)]"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="per_trip">Per Trip</SelectItem>
-                          <SelectItem value="per_hour">Per Hour</SelectItem>
+                          <SelectItem value="per_trip">{D("Per Trip")}</SelectItem>
+                          <SelectItem value="per_hour">{D("Per Hour")}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -1032,31 +1033,31 @@ export default function ListingsPage() {
               <div className="border-t border-border pt-4 mt-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label className="text-xs font-medium text-foreground">Fuel</Label>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">Toggle off if fuel is not included. You can set an estimated cost for the customer to see.</p>
+                    <Label className="text-xs font-medium text-foreground">{D("Fuel")}</Label>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{D("Toggle off if fuel is not included. You can set an estimated cost for the customer to see.")}</p>
                   </div>
                   <Switch checked={form.fuel_included ?? true} onCheckedChange={(v) => setForm({ ...form, fuel_included: v })} />
                 </div>
                 {!form.fuel_included && (
                   <div className="space-y-1.5 mt-3">
-                    <Label className="text-xs font-medium text-muted-foreground">Estimated Fuel Cost ($)</Label>
+                    <Label className="text-xs font-medium text-muted-foreground">{D("Estimated Fuel Cost ($)")}</Label>
                     <Input type="number" min="0" step="25" value={form.fuel_estimate ?? 0}
                       onChange={(e) => setForm({ ...form, fuel_estimate: parseFloat(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
-                    <p className="text-[10px] text-muted-foreground">Shown as an estimate to the customer. Actual cost may vary based on usage.</p>
+                    <p className="text-[10px] text-muted-foreground">{D("Shown as an estimate to the customer. Actual cost may vary based on usage.")}</p>
                   </div>
                 )}
               </div>
               <div className="border-t border-border pt-4 mt-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label className="text-xs font-medium text-foreground">Security Deposit</Label>
+                    <Label className="text-xs font-medium text-foreground">{D("Security Deposit")}</Label>
                     <p className="text-[10px] text-muted-foreground mt-0.5">Pre-authorize an amount on the customer&apos;s card without charging. Released automatically if no damage claim.</p>
                   </div>
                   <Switch checked={form.security_deposit_enabled ?? false} onCheckedChange={(v) => setForm({ ...form, security_deposit_enabled: v })} />
                 </div>
                 {form.security_deposit_enabled && (
                   <div className="space-y-1.5 mt-3">
-                    <Label className="text-xs font-medium text-muted-foreground">Deposit Amount ($)</Label>
+                    <Label className="text-xs font-medium text-muted-foreground">{D("Deposit Amount ($)")}</Label>
                     <Input type="number" min="0" step="50" value={form.security_deposit_amount ?? 0}
                       onChange={(e) => setForm({ ...form, security_deposit_amount: parseFloat(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
                     <p className="text-[10px] text-muted-foreground">This amount will be held (not charged) on the customer&apos;s card for up to 7 days. No Stripe fees unless you capture it.</p>
@@ -1070,10 +1071,10 @@ export default function ListingsPage() {
           {tab === 'availability' && (
             <div className="space-y-4 py-2">
               <div>
-                <h3 className="text-sm font-semibold text-foreground">Operating Hours</h3>
+                <h3 className="text-sm font-semibold text-foreground">{D("Operating Hours")}</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">Set when this listing is available. Times are in {form.timezone || 'America/New_York'}.</p>
               </div>
-              {!editing && <p className="text-xs text-[#FCD34D]">Save the listing first before configuring hours.</p>}
+              {!editing && <p className="text-xs text-[#FCD34D]">{D("Save the listing first before configuring hours.")}</p>}
               {DAYS.map((day, dayIdx) => {
                 const hours = operatingHours.filter(h => h.day_of_week === dayIdx);
                 return (
@@ -1081,13 +1082,13 @@ export default function ListingsPage() {
                     <div className="w-24 shrink-0 pt-1.5 text-sm font-medium text-foreground">{day}</div>
                     <div className="flex-1 space-y-2">
                       {hours.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">Closed</p>
+                        <p className="text-xs text-muted-foreground">{D("Closed")}</p>
                       ) : hours.map((h, hIdx) => (
                         <div key={hIdx} className="flex items-center gap-2">
                           <Input type="time" value={h.start_time}
                             onChange={(e) => { const next = [...operatingHours]; const fi = next.findIndex(x => x.id === h.id); next[fi] = { ...h, start_time: e.target.value }; setOperatingHours(next); }}
                             className="bg-[var(--card-bg)] text-xs w-28" />
-                          <span className="text-xs text-muted-foreground">to</span>
+                          <span className="text-xs text-muted-foreground">{D("to")}</span>
                           <Input type="time" value={h.end_time}
                             onChange={(e) => { const next = [...operatingHours]; const fi = next.findIndex(x => x.id === h.id); next[fi] = { ...h, end_time: e.target.value }; setOperatingHours(next); }}
                             className="bg-[var(--card-bg)] text-xs w-28" />
@@ -1118,15 +1119,15 @@ export default function ListingsPage() {
                   }
                   const { data } = await supabase.from('listing_operating_hours').select('*').eq('listing_id', editing.id).order('day_of_week');
                   setOperatingHours((data as OperatingHour[]) || []);
-                }}>Copy Monday to Tue-Fri</Button>
+                }}>{D("Copy Monday to Tue-Fri")}</Button>
               )}
 
               {/* Fixed Start Times */}
               {form.slot_mode === 'fixed_times' && editing && (
                 <div className="mt-6 space-y-3">
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground">Fixed Departure Times</h3>
-                    <p className="text-xs text-muted-foreground mt-0.5">Set specific departure times for each day. Duration comes from the selected pricing option.</p>
+                    <h3 className="text-sm font-semibold text-foreground">{D("Fixed Departure Times")}</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">{D("Set specific departure times for each day. Duration comes from the selected pricing option.")}</p>
                   </div>
                   {DAYS.map((day, dayIdx) => {
                     const times = fixedStartTimes.filter(f => f.day_of_week === dayIdx);
@@ -1134,7 +1135,7 @@ export default function ListingsPage() {
                       <div key={day} className="flex items-start gap-3 rounded-lg border border-border bg-card p-3">
                         <div className="w-24 shrink-0 pt-1.5 text-sm font-medium text-foreground">{day}</div>
                         <div className="flex-1 space-y-2">
-                          {times.length === 0 && <p className="text-xs text-muted-foreground">No fixed times</p>}
+                          {times.length === 0 && <p className="text-xs text-muted-foreground">{D("No fixed times")}</p>}
                           {times.map((ft) => (
                             <div key={ft.id} className="flex items-center gap-2">
                               <Input type="time" value={ft.start_time}
@@ -1157,12 +1158,12 @@ export default function ListingsPage() {
               <div className="mt-6 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground">Blocked Dates</h3>
-                    <p className="text-xs text-muted-foreground mt-0.5">Block time periods for maintenance, owner use, weather, etc.</p>
+                    <h3 className="text-sm font-semibold text-foreground">{D("Blocked Dates")}</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">{D("Block time periods for maintenance, owner use, weather, etc.")}</p>
                   </div>
                   {editing && (
                     <Button size="sm" variant="outline" onClick={() => setShowBlockForm(!showBlockForm)}>
-                      {showBlockForm ? 'Cancel' : <><Plus className="mr-1 h-3.5 w-3.5" />Add Block</>}
+                      {showBlockForm ? 'Cancel' : <><Plus className="mr-1 h-3.5 w-3.5" />{D("Add Block")}</>}
                     </Button>
                   )}
                 </div>
@@ -1170,13 +1171,13 @@ export default function ListingsPage() {
                   <div className="rounded-xl border border-border bg-card p-3 space-y-3">
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-[10px] text-muted-foreground">Start (date/time)</Label>
+                        <Label className="text-[10px] text-muted-foreground">{D("Start (date/time)")}</Label>
                         <Input type="datetime-local" value={newBlock.start_at}
                           onChange={(e) => setNewBlock({ ...newBlock, start_at: e.target.value })}
                           className="bg-[var(--card-bg)] text-sm" />
                       </div>
                       <div>
-                        <Label className="text-[10px] text-muted-foreground">End (date/time)</Label>
+                        <Label className="text-[10px] text-muted-foreground">{D("End (date/time)")}</Label>
                         <Input type="datetime-local" value={newBlock.end_at}
                           onChange={(e) => setNewBlock({ ...newBlock, end_at: e.target.value })}
                           className="bg-[var(--card-bg)] text-sm" />
@@ -1184,34 +1185,34 @@ export default function ListingsPage() {
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-[10px] text-muted-foreground">Block Type</Label>
+                        <Label className="text-[10px] text-muted-foreground">{D("Block Type")}</Label>
                         <Select value={newBlock.block_type} onValueChange={(v) => setNewBlock({ ...newBlock, block_type: v })}>
                           <SelectTrigger className="bg-[var(--card-bg)] text-sm"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="maintenance">Maintenance</SelectItem>
-                            <SelectItem value="owner_use">Owner Use</SelectItem>
-                            <SelectItem value="weather">Weather</SelectItem>
-                            <SelectItem value="private_event">Private Event</SelectItem>
-                            <SelectItem value="external_booking">External Booking</SelectItem>
-                            <SelectItem value="manual">Manual</SelectItem>
-                            <SelectItem value="other">Other</SelectItem>
+                            <SelectItem value="maintenance">{D("Maintenance")}</SelectItem>
+                            <SelectItem value="owner_use">{D("Owner Use")}</SelectItem>
+                            <SelectItem value="weather">{D("Weather")}</SelectItem>
+                            <SelectItem value="private_event">{D("Private Event")}</SelectItem>
+                            <SelectItem value="external_booking">{D("External Booking")}</SelectItem>
+                            <SelectItem value="manual">{D("Manual")}</SelectItem>
+                            <SelectItem value="other">{D("Other")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                       <div>
-                        <Label className="text-[10px] text-muted-foreground">Reason</Label>
+                        <Label className="text-[10px] text-muted-foreground">{D("Reason")}</Label>
                         <Input value={newBlock.reason} onChange={(e) => setNewBlock({ ...newBlock, reason: e.target.value })} className="bg-[var(--card-bg)] text-sm" />
                       </div>
                     </div>
                     <div>
-                      <Label className="text-[10px] text-muted-foreground">Internal Notes</Label>
+                      <Label className="text-[10px] text-muted-foreground">{D("Internal Notes")}</Label>
                       <Input value={newBlock.notes} onChange={(e) => setNewBlock({ ...newBlock, notes: e.target.value })} className="bg-[var(--card-bg)] text-sm" />
                     </div>
-                    <Button size="sm" onClick={addBlock} disabled={!newBlock.start_at || !newBlock.end_at} className="bg-primary text-primary-foreground">Add Block</Button>
+                    <Button size="sm" onClick={addBlock} disabled={!newBlock.start_at || !newBlock.end_at} className="bg-primary text-primary-foreground">{D("Add Block")}</Button>
                   </div>
                 )}
                 {blocks.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No blocks configured.</p>
+                  <p className="text-xs text-muted-foreground">{D("No blocks configured.")}</p>
                 ) : (
                   <div className="space-y-2">
                     {blocks.map((b) => (
@@ -1239,30 +1240,30 @@ export default function ListingsPage() {
             <div className="space-y-4 py-2">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Buffer Before (min)</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Buffer Before (min)")}</Label>
                   <Input type="number" min="0" value={form.buffer_before_minutes ?? 0}
                     onChange={(e) => setForm({ ...form, buffer_before_minutes: parseInt(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Buffer After (min)</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Buffer After (min)")}</Label>
                   <Input type="number" min="0" value={form.buffer_after_minutes ?? 0}
                     onChange={(e) => setForm({ ...form, buffer_after_minutes: parseInt(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Minimum Notice (hours)</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Minimum Notice (hours)")}</Label>
                   <Input type="number" min="0" value={form.minimum_notice_hours ?? 24}
                     onChange={(e) => setForm({ ...form, minimum_notice_hours: parseInt(e.target.value) || 0 })} className="bg-[var(--card-bg)]" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Max Advance (days)</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Max Advance (days)")}</Label>
                   <Input type="number" min="1" value={form.maximum_advance_days ?? 365}
                     onChange={(e) => setForm({ ...form, maximum_advance_days: parseInt(e.target.value) || 365 })} className="bg-[var(--card-bg)]" />
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Slot Mode</Label>
+                <Label className="text-xs font-medium text-muted-foreground">{D("Slot Mode")}</Label>
                 <Select value={form.slot_mode || 'interval'} onValueChange={(v) => setForm({ ...form, slot_mode: v })}>
                   <SelectTrigger className="bg-[var(--card-bg)]"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -1272,7 +1273,7 @@ export default function ListingsPage() {
               </div>
               {form.slot_mode === 'interval' && (
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Slot Interval (minutes)</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{D("Slot Interval (minutes)")}</Label>
                   <Input type="number" min="15" step="15" value={form.slot_interval_minutes ?? 60}
                     onChange={(e) => setForm({ ...form, slot_interval_minutes: parseInt(e.target.value) || 60 })} className="bg-[var(--card-bg)]" />
                 </div>
@@ -1280,34 +1281,34 @@ export default function ListingsPage() {
               <div className="space-y-3 rounded-lg border border-border bg-card p-3">
                 <div className="flex items-center gap-3">
                   <Switch checked={form.online_booking_enabled ?? false} onCheckedChange={(v) => setForm({ ...form, online_booking_enabled: v })} />
-                  <Label className="text-sm text-muted-foreground">Enable Online Booking</Label>
+                  <Label className="text-sm text-muted-foreground">{D("Enable Online Booking")}</Label>
                 </div>
                 <div className="flex items-center gap-3">
                   <Switch checked={form.request_to_book_enabled ?? false} onCheckedChange={(v) => setForm({ ...form, request_to_book_enabled: v })} />
-                  <Label className="text-sm text-muted-foreground">Allow Request to Book</Label>
+                  <Label className="text-sm text-muted-foreground">{D("Allow Request to Book")}</Label>
                 </div>
                 {form.request_to_book_enabled && (
                   <div className="flex items-center gap-3 pl-4">
                     <Switch checked={form.request_blocks_availability ?? false} onCheckedChange={(v) => setForm({ ...form, request_blocks_availability: v })} />
-                    <Label className="text-xs text-muted-foreground">Pending requests block the time slot</Label>
+                    <Label className="text-xs text-muted-foreground">{D("Pending requests block the time slot")}</Label>
                   </div>
                 )}
                 <div className="flex items-center gap-3">
                   <Switch checked={form.instant_booking ?? true} onCheckedChange={(v) => setForm({ ...form, instant_booking: v })} />
-                  <Label className="text-sm text-muted-foreground">Instant Booking (no approval needed)</Label>
+                  <Label className="text-sm text-muted-foreground">{D("Instant Booking (no approval needed)")}</Label>
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Cancellation Policy</Label>
-                <Textarea value={form.cancellation_policy_text || ''} onChange={(e) => setForm({ ...form, cancellation_policy_text: e.target.value })} rows={2} className="resize-none bg-[var(--card-bg)] text-sm" placeholder="Free cancellation up to 48 hours before..." />
+                <Label className="text-xs font-medium text-muted-foreground">{D("Cancellation Policy")}</Label>
+                <Textarea value={form.cancellation_policy_text || ''} onChange={(e) => setForm({ ...form, cancellation_policy_text: e.target.value })} rows={2} className="resize-none bg-[var(--card-bg)] text-sm" placeholder={D("Free cancellation up to 48 hours before...")} />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Customer Instructions</Label>
-                <Textarea value={form.customer_instructions || ''} onChange={(e) => setForm({ ...form, customer_instructions: e.target.value })} rows={2} className="resize-none bg-[var(--card-bg)] text-sm" placeholder="Arrive 15 minutes early..." />
+                <Label className="text-xs font-medium text-muted-foreground">{D("Customer Instructions")}</Label>
+                <Textarea value={form.customer_instructions || ''} onChange={(e) => setForm({ ...form, customer_instructions: e.target.value })} rows={2} className="resize-none bg-[var(--card-bg)] text-sm" placeholder={D("Arrive 15 minutes early...")} />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Meeting Instructions</Label>
-                <Textarea value={form.meeting_instructions || ''} onChange={(e) => setForm({ ...form, meeting_instructions: e.target.value })} rows={2} className="resize-none bg-[var(--card-bg)] text-sm" placeholder="Meet at Dock A..." />
+                <Label className="text-xs font-medium text-muted-foreground">{D("Meeting Instructions")}</Label>
+                <Textarea value={form.meeting_instructions || ''} onChange={(e) => setForm({ ...form, meeting_instructions: e.target.value })} rows={2} className="resize-none bg-[var(--card-bg)] text-sm" placeholder={D("Meet at Dock A...")} />
               </div>
             </div>
           )}
@@ -1332,10 +1333,10 @@ export default function ListingsPage() {
                   }}
                 />
               ) : (
-                <p className="text-xs text-[#FCD34D]">Save the listing first to access website and booking links.</p>
+                <p className="text-xs text-[#FCD34D]">{D("Save the listing first to access website and booking links.")}</p>
               )}
               <div className="rounded-lg border border-border bg-card p-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Listing Readiness</h4>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">{D("Listing Readiness")}</h4>
                 <div className="space-y-2">
                   {[
                     { label: 'Has name', ok: !!form.name?.trim() },
@@ -1366,9 +1367,9 @@ export default function ListingsPage() {
           )}
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setShowDialog(false); setEditing(null); setForm(defaultForm()); }} className="border-border bg-card">Cancel</Button>
+            <Button variant="outline" onClick={() => { setShowDialog(false); setEditing(null); setForm(defaultForm()); }} className="border-border bg-card">{D("Cancel")}</Button>
             <Button onClick={save} disabled={saving || !form.name?.trim()} className="bg-primary text-primary-foreground hover:bg-primary/90">
-              {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving...</> : editing ? 'Save Changes' : 'Create Listing'}
+              {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{D("Saving...")}</> : editing ? 'Save Changes' : 'Create Listing'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1377,11 +1378,11 @@ export default function ListingsPage() {
       {/* Delete confirmation */}
       <Dialog open={!!deleteId} onOpenChange={(v) => !v && setDeleteId(null)}>
         <DialogContent className="border-border bg-card shadow-xl sm:max-w-sm">
-          <DialogHeader><DialogTitle className="text-foreground">Delete Listing?</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">This will permanently remove the listing and all its pricing options.</p>
+          <DialogHeader><DialogTitle className="text-foreground">{D("Delete Listing?")}</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">{D("This will permanently remove the listing and all its pricing options.")}</p>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteId(null)} className="border-border bg-card">Cancel</Button>
-            <Button onClick={deleteListing} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</Button>
+            <Button variant="outline" onClick={() => setDeleteId(null)} className="border-border bg-card">{D("Cancel")}</Button>
+            <Button onClick={deleteListing} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{D("Delete")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

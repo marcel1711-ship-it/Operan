@@ -1,5 +1,6 @@
 'use client';
 
+import { D } from '@/lib/dashboard-i18n';
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -200,14 +201,14 @@ export default function SettingsPage() {
               <Palette className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-foreground">Settings</h1>
-              <p className="text-xs text-muted-foreground">Configure your branding, domain, and payments</p>
+              <h1 className="text-lg font-bold tracking-tight text-foreground">{D("Settings")}</h1>
+              <p className="text-xs text-muted-foreground">{D("Configure your branding, domain, and payments")}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
             {saved && (
               <span className="flex items-center gap-1.5 text-xs font-medium text-[#86EFAC]">
-                <Check className="h-4 w-4" /> Saved
+                <Check className="h-4 w-4" /> {D("Saved")}
               </span>
             )}
             <Button onClick={save} disabled={saving} className="bg-[var(--brand-primary)] text-primary-foreground hover:bg-primary/90">
@@ -228,16 +229,16 @@ export default function SettingsPage() {
         {/* Branding */}
         <section className="rounded-2xl border border-border bg-[var(--card-bg)] p-6 shadow-sm">
           <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
-            <Palette className="h-4 w-4 text-[var(--brand-primary)]" /> Branding
+            <Palette className="h-4 w-4 text-[var(--brand-primary)]" /> {D("Branding")}
           </h2>
           <div className="mt-5 space-y-5">
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Business Name</Label>
+              <Label className="text-xs font-medium text-muted-foreground">{D("Business Name")}</Label>
               <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="bg-[var(--card-bg)]" />
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Logo</Label>
+              <Label className="text-xs font-medium text-muted-foreground">{D("Logo")}</Label>
               <div className="flex items-center gap-3">
                 {form.logo_url ? (
                   <div className="relative group">
@@ -266,11 +267,11 @@ export default function SettingsPage() {
                   {form.logo_url ? (
                     <p className="text-xs text-muted-foreground truncate max-w-[280px]">{form.logo_url.split('/').pop()}</p>
                   ) : (
-                    <p className="text-xs text-muted-foreground">Click to upload your logo (PNG, JPG, WebP, SVG — max 5MB)</p>
+                    <p className="text-xs text-muted-foreground">{D("Click to upload your logo (PNG, JPG, WebP, SVG — max 5MB)")}</p>
                   )}
                   {form.logo_url && (
                     <label className="inline-flex cursor-pointer items-center gap-1 text-xs text-[var(--brand-primary)] hover:underline">
-                      <Upload className="h-3 w-3" /> Replace
+                      <Upload className="h-3 w-3" /> {D("Replace")}
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp,image/svg+xml"
@@ -285,14 +286,14 @@ export default function SettingsPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Primary Color</Label>
+                <Label className="text-xs font-medium text-muted-foreground">{D("Primary Color")}</Label>
                 <div className="flex items-center gap-2">
                   <input type="color" value={form.primary_color} onChange={(e) => setForm({ ...form, primary_color: e.target.value })} className="h-9 w-12 rounded-lg border border-border" />
                   <Input value={form.primary_color} onChange={(e) => setForm({ ...form, primary_color: e.target.value })} className="bg-[var(--card-bg)]" />
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Secondary Color</Label>
+                <Label className="text-xs font-medium text-muted-foreground">{D("Secondary Color")}</Label>
                 <div className="flex items-center gap-2">
                   <input type="color" value={form.secondary_color} onChange={(e) => setForm({ ...form, secondary_color: e.target.value })} className="h-9 w-12 rounded-lg border border-border" />
                   <Input value={form.secondary_color} onChange={(e) => setForm({ ...form, secondary_color: e.target.value })} className="bg-[var(--card-bg)]" />
@@ -302,47 +303,47 @@ export default function SettingsPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Border Radius</Label>
+                <Label className="text-xs font-medium text-muted-foreground">{D("Border Radius")}</Label>
                 <select value={form.border_radius} onChange={(e) => setForm({ ...form, border_radius: e.target.value })} className="h-9 w-full rounded-lg border border-border bg-[var(--card-bg)] px-3 text-sm">
-                  <option value="sharp">Sharp (0px)</option>
-                  <option value="rounded">Rounded (8px)</option>
-                  <option value="pill">Pill (24px)</option>
+                  <option value="sharp">{D("Sharp (0px)")}</option>
+                  <option value="rounded">{D("Rounded (8px)")}</option>
+                  <option value="pill">{D("Pill (24px)")}</option>
                 </select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Button Style</Label>
+                <Label className="text-xs font-medium text-muted-foreground">{D("Button Style")}</Label>
                 <select value={form.button_style} onChange={(e) => setForm({ ...form, button_style: e.target.value })} className="h-9 w-full rounded-lg border border-border bg-[var(--card-bg)] px-3 text-sm">
-                  <option value="solid">Solid</option>
-                  <option value="outline">Outline</option>
-                  <option value="soft">Soft</option>
+                  <option value="solid">{D("Solid")}</option>
+                  <option value="outline">{D("Outline")}</option>
+                  <option value="soft">{D("Soft")}</option>
                 </select>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Font Family</Label>
+                <Label className="text-xs font-medium text-muted-foreground">{D("Font Family")}</Label>
                 <select value={form.font_family} onChange={(e) => setForm({ ...form, font_family: e.target.value })} className="h-9 w-full rounded-lg border border-border bg-[var(--card-bg)] px-3 text-sm">
-                  <option value="system">System Default</option>
+                  <option value="system">{D("System Default")}</option>
                   <option value="inter">Inter</option>
                   <option value="poppins">Poppins</option>
                   <option value="roboto">Roboto</option>
                 </select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">Theme Mode</Label>
+                <Label className="text-xs font-medium text-muted-foreground">{D("Theme Mode")}</Label>
                 <select value={form.theme_mode} onChange={(e) => setForm({ ...form, theme_mode: e.target.value })} className="h-9 w-full rounded-lg border border-border bg-[var(--card-bg)] px-3 text-sm">
-                  <option value="light">Light</option>
-                  <option value="dark">Dark</option>
+                  <option value="light">{D("Light")}</option>
+                  <option value="dark">{D("Dark")}</option>
                 </select>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Background Color (optional)</Label>
+              <Label className="text-xs font-medium text-muted-foreground">{D("Background Color (optional)")}</Label>
               <div className="flex items-center gap-2">
                 <input type="color" value={form.background_color || '#ffffff'} onChange={(e) => setForm({ ...form, background_color: e.target.value })} className="h-9 w-12 rounded-lg border border-border" />
-                <Input value={form.background_color} onChange={(e) => setForm({ ...form, background_color: e.target.value })} placeholder="Transparent by default" className="bg-[var(--card-bg)]" />
+                <Input value={form.background_color} onChange={(e) => setForm({ ...form, background_color: e.target.value })} placeholder={D("Transparent by default")} className="bg-[var(--card-bg)]" />
               </div>
             </div>
           </div>
@@ -351,19 +352,19 @@ export default function SettingsPage() {
         {/* Landing Page Texts */}
         <section className="rounded-2xl border border-border bg-[var(--card-bg)] p-6 shadow-sm">
           <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
-            <Anchor className="h-4 w-4 text-[var(--brand-primary)]" /> Landing Page Texts
+            <Anchor className="h-4 w-4 text-[var(--brand-primary)]" /> {D("Landing Page Texts")}
           </h2>
           <div className="mt-5 space-y-5">
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Hero Title</Label>
-              <Input value={form.hero_title} onChange={(e) => setForm({ ...form, hero_title: e.target.value })} placeholder="Charter Your Perfect Day on the Water" className="bg-[var(--card-bg)]" />
+              <Label className="text-xs font-medium text-muted-foreground">{D("Hero Title")}</Label>
+              <Input value={form.hero_title} onChange={(e) => setForm({ ...form, hero_title: e.target.value })} placeholder={D("Charter Your Perfect Day on the Water")} className="bg-[var(--card-bg)]" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Hero Subtitle</Label>
-              <Textarea value={form.hero_subtitle} onChange={(e) => setForm({ ...form, hero_subtitle: e.target.value })} placeholder="Browse our fleet of premium boats..." rows={2} className="resize-none bg-[var(--card-bg)]" />
+              <Label className="text-xs font-medium text-muted-foreground">{D("Hero Subtitle")}</Label>
+              <Textarea value={form.hero_subtitle} onChange={(e) => setForm({ ...form, hero_subtitle: e.target.value })} placeholder={D("Browse our fleet of premium boats...")} rows={2} className="resize-none bg-[var(--card-bg)]" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Hero Background Image</Label>
+              <Label className="text-xs font-medium text-muted-foreground">{D("Hero Background Image")}</Label>
               <div className="space-y-2">
                 {form.hero_image_url ? (
                   <div className="relative group">
@@ -380,7 +381,7 @@ export default function SettingsPage() {
                 ) : (
                   <label className="flex h-32 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border bg-secondary transition-colors hover:border-primary/50 hover:bg-primary/5">
                     <Upload className="h-6 w-6 text-muted-foreground/40" />
-                    <span className="text-xs text-muted-foreground">Click to upload hero image (PNG, JPG, WebP — max 5MB)</span>
+                    <span className="text-xs text-muted-foreground">{D("Click to upload hero image (PNG, JPG, WebP — max 5MB)")}</span>
                     <input
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
@@ -391,7 +392,7 @@ export default function SettingsPage() {
                 )}
                 {form.hero_image_url && (
                   <label className="inline-flex cursor-pointer items-center gap-1 text-xs text-[var(--brand-primary)] hover:underline">
-                    <Upload className="h-3 w-3" /> Replace image
+                    <Upload className="h-3 w-3" /> {D("Replace image")}
                     <input
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
@@ -413,18 +414,18 @@ export default function SettingsPage() {
           </h2>
           <div className="mt-5 space-y-5">
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Custom Domain</Label>
+              <Label className="text-xs font-medium text-muted-foreground">{D("Custom Domain")}</Label>
               <Input value={form.domain} onChange={(e) => setForm({ ...form, domain: e.target.value })} placeholder="bbrboatrentals.com" className="bg-[var(--card-bg)]" />
-              <p className="text-[10px] text-muted-foreground">Enter your custom domain. We'll configure DNS for you.</p>
+              <p className="text-[10px] text-muted-foreground">{D("Enter your custom domain. We'll configure DNS for you.")}</p>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Landing Page URL</Label>
+              <Label className="text-xs font-medium text-muted-foreground">{D("Landing Page URL")}</Label>
               <Input value={form.landing_page_url} onChange={(e) => setForm({ ...form, landing_page_url: e.target.value })} placeholder="https://bbrboatrentals.com" className="bg-[var(--card-bg)]" />
-              <p className="text-[10px] text-muted-foreground">The full URL where your public boat listings page will be accessible.</p>
+              <p className="text-[10px] text-muted-foreground">{D("The full URL where your public boat listings page will be accessible.")}</p>
             </div>
             <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5">
               <ExternalLink className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
-              <span className="text-xs text-muted-foreground">Your public page:</span>
+              <span className="text-xs text-muted-foreground">{D("Your public page:")}</span>
               <a href={landingUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[var(--brand-primary)] hover:underline">
                 {landingUrl}
               </a>
@@ -436,15 +437,15 @@ export default function SettingsPage() {
         {/* Contact Info */}
         <section className="rounded-2xl border border-border bg-[var(--card-bg)] p-6 shadow-sm">
           <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
-            Contact Information
+            {D("Contact Information")}
           </h2>
           <div className="mt-5 grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Phone</Label>
+              <Label className="text-xs font-medium text-muted-foreground">{D("Phone")}</Label>
               <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+1 555-000-0000" className="bg-[var(--card-bg)]" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Email</Label>
+              <Label className="text-xs font-medium text-muted-foreground">{D("Email")}</Label>
               <Input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="contact@example.com" className="bg-[var(--card-bg)]" />
             </div>
           </div>

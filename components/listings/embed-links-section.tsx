@@ -1,5 +1,6 @@
 'use client';
 
+import { D } from '@/lib/dashboard-i18n';
 import { useState, useCallback, useMemo } from 'react';
 import {
   Copy, Check, Link2, Code2, ExternalLink, Frame, Globe,
@@ -121,18 +122,18 @@ export function EmbedLinksSection({
       <div className="rounded-xl border border-border bg-card p-4 space-y-3">
         <div className="flex items-center gap-2">
           <Globe className="h-4 w-4 text-primary" />
-          <h4 className="text-sm font-semibold text-foreground">Publication Status</h4>
+          <h4 className="text-sm font-semibold text-foreground">{D("Publication Status")}</h4>
         </div>
         <div className="grid grid-cols-2 gap-3 text-xs">
           <StatusItem label="Status" value={
             isPublished
-              ? <Badge className="bg-green-500/15 text-green-600 border-0">Published</Badge>
-              : <Badge className="bg-amber-500/15 text-amber-600 border-0">Unpublished</Badge>
+              ? <Badge className="bg-green-500/15 text-green-600 border-0">{D("Published")}</Badge>
+              : <Badge className="bg-amber-500/15 text-amber-600 border-0">{D("Unpublished")}</Badge>
           } />
           <StatusItem label="Booking" value={
             bookingEnabled
-              ? <Badge className="bg-green-500/15 text-green-600 border-0">Enabled</Badge>
-              : <Badge className="bg-slate-500/15 text-slate-500 border-0">Disabled</Badge>
+              ? <Badge className="bg-green-500/15 text-green-600 border-0">{D("Enabled")}</Badge>
+              : <Badge className="bg-slate-500/15 text-slate-500 border-0">{D("Disabled")}</Badge>
           } />
           <StatusItem label="Slug" value={<code className="text-xs text-foreground">{listingSlug || '—'}</code>} />
           <StatusItem label="Last Updated" value={
@@ -206,15 +207,15 @@ export function EmbedLinksSection({
         <div className="rounded-xl border border-border bg-card p-3 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-[10px] text-muted-foreground">Button Label</Label>
+              <Label className="text-[10px] text-muted-foreground">{D("Button Label")}</Label>
               <Input value={buttonLabel} onChange={(e) => setButtonLabel(e.target.value)} className="bg-[var(--card-bg)] text-sm h-8" />
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] text-muted-foreground">Open Behavior</Label>
+              <Label className="text-[10px] text-muted-foreground">{D("Open Behavior")}</Label>
               <select value={buttonTarget} onChange={(e) => setButtonTarget(e.target.value as 'same' | 'new' | 'modal')} className="h-8 w-full rounded-lg border border-border bg-[var(--card-bg)] px-2 text-sm">
-                <option value="same">Open in same tab</option>
-                <option value="new">Open in new tab</option>
-                <option value="modal">Open in modal</option>
+                <option value="same">{D("Open in same tab")}</option>
+                <option value="new">{D("Open in new tab")}</option>
+                <option value="modal">{D("Open in modal")}</option>
               </select>
             </div>
           </div>
@@ -222,7 +223,7 @@ export function EmbedLinksSection({
           {buttonTarget === 'modal' && (
             <p className="text-[10px] text-amber-600 flex items-start gap-1">
               <AlertCircle className="h-3 w-3 shrink-0 mt-0.5" />
-              You also need to add the Modal Integration Code below to your page for the modal to work.
+              {D("You also need to add the Modal Integration Code below to your page for the modal to work.")}
             </p>
           )}
         </div>
@@ -234,12 +235,12 @@ export function EmbedLinksSection({
         <div className="rounded-xl border border-border bg-card p-3 space-y-2">
           <CodeBlock code={modalSnippet} onCopy={() => copy(modalSnippet, 'modal')} copied={copiedKey === 'modal'} rows={14} />
           <ul className="text-[10px] text-muted-foreground space-y-0.5 pl-4 list-disc">
-            <li>Closes with the X button, backdrop click, or Escape key</li>
-            <li>Prevents background scrolling while open</li>
-            <li>Validates message origin — only accepts messages from the booking URL</li>
-            <li>Auto-resizes the iframe via postMessage</li>
-            <li>Supports payment flows inside the modal</li>
-            <li>Uses unique IDs to avoid collisions with other snippets</li>
+            <li>{D("Closes with the X button, backdrop click, or Escape key")}</li>
+            <li>{D("Prevents background scrolling while open")}</li>
+            <li>{D("Validates message origin — only accepts messages from the booking URL")}</li>
+            <li>{D("Auto-resizes the iframe via postMessage")}</li>
+            <li>{D("Supports payment flows inside the modal")}</li>
+            <li>{D("Uses unique IDs to avoid collisions with other snippets")}</li>
           </ul>
         </div>
       </div>
@@ -260,9 +261,9 @@ export function EmbedLinksSection({
       {onRegenerateSlug && (
         <div className="flex items-center gap-2 rounded-lg border border-border bg-card p-3">
           <RefreshCw className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-xs text-muted-foreground">Need a different URL?</span>
+          <span className="text-xs text-muted-foreground">{D("Need a different URL?")}</span>
           <Button size="sm" variant="outline" onClick={onRegenerateSlug} className="ml-auto h-7 text-xs">
-            Regenerate Slug
+            {D("Regenerate Slug")}
           </Button>
         </div>
       )}
@@ -361,7 +362,7 @@ function PreviewModal({ url, mode, onClose, onModeChange }: { url: string; mode:
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2">
             <FileText className="h-4 w-4 text-primary" />
-            <span className="text-sm font-semibold text-foreground">Preview</span>
+            <span className="text-sm font-semibold text-foreground">{D("Preview")}</span>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={() => onModeChange('desktop')} className={`rounded-lg p-1.5 ${mode === 'desktop' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
