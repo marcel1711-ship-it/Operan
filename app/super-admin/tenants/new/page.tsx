@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { cn, buildTenantUrl } from '@/lib/utils';
+import { TenantUsersPanel } from '@/components/super-admin/tenant-users-panel';
 
 type FormData = {
   name: string;
@@ -378,6 +379,9 @@ export default function CreateEditTenantPage() {
             </Badge>
           </div>
         </div>
+
+        {/* Users with access (edit only) */}
+        {editId && <TenantUsersPanel tenantId={editId} />}
 
         {/* Trial Management (edit only) */}
         {editId && (
