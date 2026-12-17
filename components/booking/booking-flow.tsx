@@ -86,6 +86,16 @@ export type BookingResult = {
   reservation_id?: string;
 };
 
+
+// Rate limits are per visitor (a random id kept in this browser), not shared by everyone.
+function visitorId(): string {
+  try {
+    let id = window.localStorage.getItem('operan_visitor_id');
+    if (!id) { id = `v_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`; window.localStorage.setItem('operan_visitor_id', id); }
+    return id;
+  } catch { return 'public'; }
+}
+
 export function BookingFlow({
   tenant,
   listing,
@@ -152,7 +162,7 @@ export function BookingFlow({
     setLoadingSlots(true);
     setSelectedSlot(null);
     supabase.rpc('check_rate_limit', {
-      p_identifier: 'public',
+      p_identifier: visitorId(),
       p_endpoint: '/availability',
       p_max_requests: 30,
       p_window_minutes: 1,
@@ -287,7 +297,7 @@ export function BookingFlow({
     if (!selectedOption || !listing) return;
     setLoadingPrice(true);
     supabase.rpc('check_rate_limit', {
-      p_identifier: 'public',
+      p_identifier: visitorId(),
       p_endpoint: '/price-calc',
       p_max_requests: 30,
       p_window_minutes: 1,
@@ -311,9 +321,9 @@ export function BookingFlow({
     if (honeypot) { setSubmitting(false); return; }
 
     const { data: rlData } = await supabase.rpc('check_rate_limit', {
-      p_identifier: 'public',
+      p_identifier: visitorId(),
       p_endpoint: '/booking-submit',
-      p_max_requests: 3,
+      p_max_requests: 6,
       p_window_minutes: 10,
     });
     if (rlData && !rlData.allowed) {
