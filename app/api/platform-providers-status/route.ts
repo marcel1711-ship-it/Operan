@@ -78,7 +78,7 @@ async function buildCredentialStatus(def: ProviderDefinition): Promise<Credentia
   const vaultNames = new Set([...prodSecrets, ...testSecrets].filter(s => s.is_configured).map(s => s.secret_name));
 
   return Promise.all(def.credentials.map(async cred => {
-    const inVault = vaultNames.has(cred.env_var);
+    const inVault = vaultNames.has(cred.env_var) || vaultNames.has(cred.env_var.replace(/^NEXT_PUBLIC_/, ''));
     const inEnv = checkEnvVar(cred.env_var);
     return {
       env_var: cred.env_var,
