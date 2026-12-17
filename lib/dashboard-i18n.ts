@@ -263,6 +263,18 @@ const ES: Record<string, string> = {
   "e.g. Sea Ray 230 Sundancer": "p. ej. Sea Ray 230 Sundancer",
   "guests": "personas",
   "to": "a",
+  "Online payments (Stripe)": "Cobros online (Stripe)",
+  "Connected and ready to accept payments. Customer payments go straight to your Stripe account.": "Conectado y listo para cobrar. Los pagos de los clientes van directos a tu cuenta de Stripe.",
+  "Connected, but Stripe still needs some details before you can accept payments. Finish them in your Stripe account, then press Check again.": "Conectado, pero Stripe aún necesita algunos datos para que puedas cobrar. Complétalos en tu cuenta de Stripe y pulsa Comprobar de nuevo.",
+  "Connect your Stripe account so customers can pay when they book. Stripe opens in a new window.": "Conecta tu cuenta de Stripe para que los clientes paguen al reservar. Stripe se abre en una ventana nueva.",
+  "Connect Stripe": "Conectar Stripe",
+  "Waiting for Stripe…": "Esperando a Stripe…",
+  "Open Stripe": "Abrir Stripe",
+  "Check again": "Comprobar de nuevo",
+  "Disconnect": "Desconectar",
+  "Stripe could not be connected.": "No se pudo conectar Stripe.",
+  "Disconnect Stripe? Online payments will stop until you connect again.": "¿Desconectar Stripe? Los cobros online se detendrán hasta que vuelvas a conectar.",
+  "Your browser blocked the Stripe window. Allow pop-ups for this page and try again.": "Tu navegador bloqueó la ventana de Stripe. Permite ventanas emergentes para esta página e inténtalo de nuevo.",
 };
 
 export function dashboardLang(): 'en' | 'es' {
