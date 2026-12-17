@@ -217,6 +217,9 @@
     font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
   }
   .shell-nautium body { background-color: #f9fafb; font-size: 15px; color: #111827; }
+  /* Inside the Nautium app the page must never slide sideways: wide content
+     (tables, calendars) scrolls inside its own box instead. */
+  html.shell-nautium, .shell-nautium body { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
   .shell-nautium .border-border { border-color: #e5e7eb !important; }
   .shell-nautium .shadow-card, .shell-nautium .shadow-sm { box-shadow: none !important; }
   .shell-nautium .bg-primary { background-color: #2563eb !important; }
