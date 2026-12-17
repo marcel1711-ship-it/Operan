@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { getResellerCode } from '@/lib/reseller-ref';
 import {
   Loader2, Calendar, Clock, Check, ArrowLeft, ArrowRight,
   AlertCircle, Info, Users,
@@ -114,7 +115,12 @@ export function BookingFlow({
 
   // Date first (like the best booking widgets): calendar → times of every package that day
   const [step, setStep] = useState<BookingStep>(pricingOptions.length > 0 ? 'pick' : 'package');
-  const [pickDate, setPickDate] = useState<string>('');
+  // A reseller's QR for one departure opens the boat on that day (?date=YYYY-MM-DD).
+  const [pickDate, setPickDate] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    const d = new URLSearchParams(window.location.search).get('date') || '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= new Date().toISOString().slice(0, 10) ? d : '';
+  });
   const [pickSlots, setPickSlots] = useState<Record<string, Slot[]>>({});
   const [loadingPick, setLoadingPick] = useState(false);
   const [pickAvailability, setPickAvailability] = useState<Record<string, boolean>>({});
@@ -134,7 +140,7 @@ export function BookingFlow({
   const [bookingResult, setBookingResult] = useState<BookingResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [calendarMonth, setCalendarMonth] = useState(() => {
-    const d = new Date();
+    const d = pickDate ? new Date(`${pickDate}T12:00:00`) : new Date();
     return { year: d.getFullYear(), month: d.getMonth() };
   });
   const [monthAvailability, setMonthAvailability] = useState<Record<string, boolean>>({});
@@ -381,6 +387,7 @@ export function BookingFlow({
             booking_reference: result.booking_reference,
             access_token: accessToken,
             lang,
+            reseller_code: getResellerCode(tenant.slug) || undefined,
           }),
         });
         const checkoutData = await checkoutResponse.json();
