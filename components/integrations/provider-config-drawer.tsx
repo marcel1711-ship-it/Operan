@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useCallback, useEffect } from 'react';
 import {
   Loader2, CheckCircle2, AlertCircle, XCircle, Clock,
@@ -103,7 +104,7 @@ export function ProviderConfigDrawer({
     setRechecking(true);
     setTestResult(null);
     try {
-      const res = await fetch('/api/platform-providers-status', {
+      const res = await authFetch('/api/platform-providers-status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ providerKey: currentProvider.providerKey }),
@@ -123,7 +124,7 @@ export function ProviderConfigDrawer({
     setTesting(true);
     setTestResult(null);
     try {
-      const res = await fetch(`/api/platform-providers-status/test/${currentProvider.providerKey}`, {
+      const res = await authFetch(`/api/platform-providers-status/test/${currentProvider.providerKey}`, {
         method: 'POST',
       });
       const data = await res.json();

@@ -1,5 +1,6 @@
 'use client';
 
+import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect, useCallback } from 'react';
 import { Loader2, CheckCircle2, AlertCircle, XCircle, Eye, EyeOff, Trash2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -58,7 +59,7 @@ export function PlatformCredentialForm({ providerKey }: { providerKey: string })
   const loadSecrets = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/platform-secrets?provider=${providerKey}&environment=${env}`);
+      const res = await authFetch(`/api/platform-secrets?provider=${providerKey}&environment=${env}`);
       const data = await res.json();
       const map: Record<string, SecretMeta> = {};
       for (const s of data.secrets || []) {
