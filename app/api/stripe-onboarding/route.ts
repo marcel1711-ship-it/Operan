@@ -91,7 +91,8 @@ export async function POST(req: NextRequest) {
 
       // Use the origin the request came in on (operan.io), so the redirect URI matches what is registered in Stripe.
   const baseUrl = new URL(req.url).origin || getAppBaseUrl();
-      const state = createOAuthState(tenant_id);
+      // '~popup' (signed inside the state) makes the callback answer the pop-up window opened from Nautium.
+      const state = createOAuthState(body?.return_to === 'popup' ? `${tenant_id}~popup` : tenant_id);
       const redirectUri = `${baseUrl}/api/stripe-onboarding/callback`;
 
       const params = new URLSearchParams({
@@ -105,6 +106,49 @@ export async function POST(req: NextRequest) {
 
       const authUrl = `https://connect.stripe.com/oauth/authorize?${params.toString()}`;
       return NextResponse.json({ auth_url: authUrl });
+    }
+
+    // --- Refresh account status from Stripe (after the owner finishes details in Stripe) ---
+    if (action === 'refresh') {
+      const { data: integration } = await supabaseAdmin
+        .from('tenant_integrations')
+        .select('id, credentials, capabilities')
+        .eq('tenant_id', tenant_id)
+        .eq('category', 'payments')
+        .eq('provider', 'stripe')
+        .maybeSingle();
+      const creds = (integration?.credentials || {}) as { access_token?: string; stripe_user_id?: string };
+      if (!integration || !creds.access_token || !creds.stripe_user_id) {
+        return NextResponse.json({ success: false, connected: false });
+      }
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const Stripe = require('stripe');
+        const client = new Stripe(creds.access_token, { apiVersion: '2025-08-27.basil' as string });
+        const account = await client.accounts.retrieve(creds.stripe_user_id);
+        const pending = [...(account.requirements?.currently_due || []), ...(account.requirements?.past_due || [])];
+        const capabilities = {
+          ...((integration.capabilities as Record<string, unknown>) || {}),
+          charges_enabled: account.charges_enabled === true,
+          payouts_enabled: account.payouts_enabled === true,
+          details_submitted: account.details_submitted === true,
+          requirements_pending: pending,
+        };
+        const connectionStatus = account.charges_enabled ? 'connected' : 'requires_action';
+        await supabaseAdmin
+          .from('tenant_integrations')
+          .update({
+            capabilities,
+            connection_status: connectionStatus,
+            enabled: account.charges_enabled === true,
+            last_synced_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', integration.id);
+        return NextResponse.json({ success: true, charges_enabled: account.charges_enabled === true });
+      } catch {
+        return NextResponse.json({ success: false, error: 'Could not reach Stripe' }, { status: 400 });
+      }
     }
 
     // --- Test stored credentials ---

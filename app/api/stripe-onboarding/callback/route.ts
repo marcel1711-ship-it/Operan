@@ -11,20 +11,23 @@ export async function GET(req: NextRequest) {
   const stateParam = req.nextUrl.searchParams.get('state');
   const error = req.nextUrl.searchParams.get('error');
   const errorDescription = req.nextUrl.searchParams.get('error_description');
+  const verified = stateParam ? verifyOAuthState(stateParam) : { tenantId: '', valid: false };
+  const popup = verified.tenantId.endsWith('~popup');
+  const tenantId = popup ? verified.tenantId.slice(0, -'~popup'.length) : verified.tenantId;
+  const valid = verified.valid;
 
   if (error) {
     console.error('[stripe-oauth-callback] Error:', error, errorDescription);
-    return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error&reason=${encodeURIComponent('stripe:' + error + (errorDescription ? ' - ' + errorDescription : ''))}`);
+    return NextResponse.redirect(`${baseUrl}${popup ? '/stripe-connected' : '/integrations'}?stripe_status=error&reason=${encodeURIComponent('stripe:' + error + (errorDescription ? ' - ' + errorDescription : ''))}`);
   }
 
   if (!code || !stateParam) {
-    return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error&reason=missing_code`);
+    return NextResponse.redirect(`${baseUrl}${popup ? '/stripe-connected' : '/integrations'}?stripe_status=error&reason=missing_code`);
   }
 
-  const { tenantId, valid } = verifyOAuthState(stateParam);
   if (!valid || !tenantId) {
     console.error('[stripe-oauth-callback] Invalid or expired OAuth state');
-    return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error&reason=invalid_state`);
+    return NextResponse.redirect(`${baseUrl}${popup ? '/stripe-connected' : '/integrations'}?stripe_status=error&reason=invalid_state`);
   }
 
   try {
@@ -35,7 +38,7 @@ export async function GET(req: NextRequest) {
 
     if (!secretKey) {
       console.error('[stripe-oauth-callback] No platform secret key to exchange OAuth code');
-      return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error&reason=no_platform_key`);
+      return NextResponse.redirect(`${baseUrl}${popup ? '/stripe-connected' : '/integrations'}?stripe_status=error&reason=no_platform_key`);
     }
 
     // Exchange the authorization code for access token
@@ -58,7 +61,7 @@ export async function GET(req: NextRequest) {
 
     if (!access_token || !stripe_user_id) {
       console.error('[stripe-oauth-callback] Missing tokens in response');
-      return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error&reason=missing_tokens`);
+      return NextResponse.redirect(`${baseUrl}${popup ? '/stripe-connected' : '/integrations'}?stripe_status=error&reason=missing_tokens`);
     }
 
     // Verify we can use the token
@@ -122,10 +125,10 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=connected`);
+    return NextResponse.redirect(`${baseUrl}${popup ? '/stripe-connected' : '/integrations'}?stripe_status=connected`);
   } catch (err) {
     console.error('[stripe-oauth-callback] Error exchanging code:', err);
     const msg = err instanceof Error ? err.message : String(err);
-    return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error&reason=${encodeURIComponent('exchange: ' + msg.slice(0, 200))}`);
+    return NextResponse.redirect(`${baseUrl}${popup ? '/stripe-connected' : '/integrations'}?stripe_status=error&reason=${encodeURIComponent('exchange: ' + msg.slice(0, 200))}`);
   }
 }

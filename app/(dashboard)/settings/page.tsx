@@ -19,6 +19,7 @@ import { cn, buildTenantUrl, buildEmbedBookingUrl } from '@/lib/utils';
 import { WebsitePublishingSection } from '@/components/settings/website-publishing-section';
 import { isNautiumShell } from '@/lib/shell';
 import { EmailSetupCard } from '@/components/dashboard/email-setup-card';
+import { StripePaymentsCard } from '@/components/settings/stripe-payments-card';
 
 type TenantForm = {
   name: string;
@@ -220,6 +221,7 @@ export default function SettingsPage() {
       </header>
 
       <main className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+        {inShell && tenant?.id && <StripePaymentsCard tenantId={tenant.id} />}
         {error && (
           <div className="flex items-center gap-2 rounded-[18px] border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-[#FB7185]">
             <AlertCircle className="h-4 w-4" /> {error}

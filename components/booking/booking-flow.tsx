@@ -133,18 +133,9 @@ export function BookingFlow({
   // Check payment capability
   useEffect(() => {
     (async () => {
-      const { data: paymentConn } = await supabase
-        .from('tenant_integrations')
-        .select('connection_status, enabled, capabilities')
-        .eq('tenant_id', tenant.id)
-        .eq('category', 'payments')
-        .eq('is_default', true)
-        .maybeSingle();
-      setTenantCanAcceptPayments(
-        paymentConn?.connection_status === 'connected' &&
-        paymentConn?.enabled === true &&
-        (paymentConn?.capabilities as Record<string, unknown>)?.charges_enabled === true
-      );
+      // Server-side check: the public page must not read tenant_integrations (it holds Stripe tokens).
+      const { data: canPay } = await supabase.rpc('tenant_can_accept_payments', { p_tenant_id: tenant.id });
+      setTenantCanAcceptPayments(canPay === true);
     })();
   }, [tenant.id]);
 
