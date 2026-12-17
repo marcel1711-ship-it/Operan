@@ -9,7 +9,7 @@ const log = (...args: unknown[]) => console.log('[stripe-onboarding]', ...args);
 
 async function getStripeClientId(): Promise<string | null> {
   // Check env first, then vault
-  if (process.env.STRIPE_CLIENT_ID) return process.env.STRIPE_CLIENT_ID;
+  if (process.env.STRIPE_CLIENT_ID) return process.env.STRIPE_CLIENT_ID.trim();
 
   try {
     const { data } = await supabaseAdmin
@@ -25,7 +25,7 @@ async function getStripeClientId(): Promise<string | null> {
         data.encrypted_value as unknown as Buffer,
         data.encryption_iv as unknown as Buffer,
         data.authentication_tag as unknown as Buffer
-      );
+      ).trim();
     }
   } catch { /* vault not available */ }
 

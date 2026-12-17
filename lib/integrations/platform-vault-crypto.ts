@@ -26,7 +26,7 @@ export function encryptSecret(plaintext: string): EncryptedPayload {
   const key = getMasterKey();
   const iv = randomBytes(12); // 12-byte IV for GCM
   const cipher = createCipheriv('aes-256-gcm', key, iv);
-  const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+  const encrypted = Buffer.concat([cipher.update(plaintext.trim(), 'utf8'), cipher.final()]);
   const authTag = cipher.getAuthTag();
   return { encryptedValue: encrypted, iv, authTag, version: CURRENT_VERSION };
 }
@@ -58,7 +58,8 @@ export function decryptSecret(encryptedValue: unknown, iv: unknown, authTag: unk
   const key = getMasterKey();
   const decipher = createDecipheriv('aes-256-gcm', key, toBuffer(iv));
   decipher.setAuthTag(toBuffer(authTag));
-  return Buffer.concat([decipher.update(toBuffer(encryptedValue)), decipher.final()]).toString('utf8');
+  // Keys are never meant to have surrounding spaces; trim ones pasted with a stray space.
+  return Buffer.concat([decipher.update(toBuffer(encryptedValue)), decipher.final()]).toString('utf8').trim();
 }
 
 export function maskSecret(plaintext: string): string {
