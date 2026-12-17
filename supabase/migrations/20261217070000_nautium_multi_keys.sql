@@ -1,0 +1,2 @@
+-- Recorded: applied directly to prod. nautium_* RPCs accept any key in
+-- platform_integration_keys whose name starts with 'nautium' (one per Nautium environment).

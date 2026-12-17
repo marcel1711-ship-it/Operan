@@ -15,11 +15,15 @@ export async function POST(req: NextRequest) {
     const tenantId = String(body.tenant_id || '');
     if (!key || !email || !tenantId) return NextResponse.json({ error: 'bad request' }, { status: 400 });
 
-    const { data: keyRow } = await supabaseAdmin
-      .from('platform_integration_keys').select('key_hash').eq('name', 'nautium').maybeSingle();
+    // One key per Nautium environment (production, staging): any of them is valid.
+    const { data: keyRows } = await supabaseAdmin
+      .from('platform_integration_keys').select('key_hash').like('name', 'nautium%');
     const given = Buffer.from(createHash('sha256').update(key).digest('hex'));
-    const stored = Buffer.from(keyRow?.key_hash || '');
-    if (stored.length !== given.length || !timingSafeEqual(stored, given)) {
+    const ok = (keyRows || []).some(r => {
+      const stored = Buffer.from(r.key_hash || '');
+      return stored.length === given.length && timingSafeEqual(stored, given);
+    });
+    if (!ok) {
       return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
     }
 
