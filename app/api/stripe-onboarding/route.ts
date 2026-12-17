@@ -89,7 +89,8 @@ export async function POST(req: NextRequest) {
         }, { status: 503 });
       }
 
-      const baseUrl = getAppBaseUrl();
+      // Use the origin the request came in on (operan.io), so the redirect URI matches what is registered in Stripe.
+  const baseUrl = new URL(req.url).origin || getAppBaseUrl();
       const state = createOAuthState(tenant_id);
       const redirectUri = `${baseUrl}/api/stripe-onboarding/callback`;
 

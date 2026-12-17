@@ -1,6 +1,8 @@
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from 'crypto';
 
-const ENCRYPTION_KEY = process.env.INTEGRATION_ENCRYPTION_KEY || '';
+// Falls back to the platform vault master key (already set in production) so OAuth works
+// without a second secret. Set INTEGRATION_ENCRYPTION_KEY to use a dedicated key.
+const ENCRYPTION_KEY = process.env.INTEGRATION_ENCRYPTION_KEY || process.env.PLATFORM_SECRETS_MASTER_KEY || '';
 
 function requireKey(name: string, value: string): string {
   if (!value) {
