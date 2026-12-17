@@ -1,0 +1,267 @@
+// Customer emails for online bookings: confirmation (when the payment is confirmed),
+// reminder (N hours before the trip) and a "new booking" notice to the business.
+// Sent through Resend with the business's own name; replies go to the business.
+// Each email is sent at most once per reservation (timestamps on the reservation).
+
+import { supabaseAdmin } from '@/lib/supabase-server';
+import { getPlatformSecret } from '@/lib/integrations/platform-secret-service';
+
+type Lang = 'en' | 'es';
+
+// Sender: the verified Nautium domain for businesses that come from Nautium.
+const FROM_ADDRESS_NAUTIUM = process.env.BOOKING_EMAIL_FROM_NAUTIUM || 'bookings@nautium.app';
+const FROM_ADDRESS_DEFAULT = process.env.BOOKING_EMAIL_FROM || FROM_ADDRESS_NAUTIUM;
+
+const TXT: Record<Lang, Record<string, string>> = {
+  en: {
+    confirmedSubject: 'Your booking is confirmed',
+    reminderSubject: 'Reminder: your trip is coming up',
+    hi: 'Hi',
+    confirmedIntro: 'Thank you for your booking. Here are the details:',
+    reminderIntro: 'This is a reminder of your upcoming trip:',
+    reference: 'Booking reference',
+    boat: 'Boat',
+    package: 'Package',
+    date: 'Date',
+    time: 'Time',
+    guests: 'Guests',
+    paid: 'Paid',
+    balance: 'Balance due',
+    questions: 'Questions? Just reply to this email.',
+    seeYou: 'See you on board!',
+    ownerSubject: 'New online booking',
+    ownerIntro: 'You have a new online booking:',
+    customer: 'Customer',
+    email: 'Email',
+    phone: 'Phone',
+    meeting: 'Meeting point',
+    cancellation: 'Cancellation policy',
+  },
+  es: {
+    confirmedSubject: 'Tu reserva está confirmada',
+    reminderSubject: 'Recordatorio: tu salida es pronto',
+    hi: 'Hola',
+    confirmedIntro: 'Gracias por tu reserva. Estos son los detalles:',
+    reminderIntro: 'Te recordamos tu próxima salida:',
+    reference: 'Referencia',
+    boat: 'Barco',
+    package: 'Paquete',
+    date: 'Fecha',
+    time: 'Hora',
+    guests: 'Personas',
+    paid: 'Pagado',
+    balance: 'Saldo pendiente',
+    questions: '¿Preguntas? Responde a este correo.',
+    seeYou: '¡Nos vemos a bordo!',
+    ownerSubject: 'Nueva reserva online',
+    ownerIntro: 'Tienes una nueva reserva online:',
+    customer: 'Cliente',
+    email: 'Correo',
+    phone: 'Teléfono',
+    meeting: 'Punto de encuentro',
+    cancellation: 'Política de cancelación',
+  },
+};
+
+async function resendKey(): Promise<string | null> {
+  return (await getPlatformSecret('resend', 'RESEND_API_KEY', 'production'))
+    || (await getPlatformSecret('resend', 'RESEND_API_KEY', 'test'))
+    || process.env.RESEND_API_KEY
+    || null;
+}
+
+const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
+function money(n: unknown, currency: string, lang: Lang) {
+  return new Intl.NumberFormat(lang === 'es' ? 'es-MX' : 'en-US', { style: 'currency', currency: currency || 'USD' }).format(Number(n) || 0);
+}
+
+function dateParts(iso: string, endIso: string | null, tz: string, lang: Lang) {
+  const loc = lang === 'es' ? 'es-MX' : 'en-US';
+  const d = new Date(iso);
+  const date = d.toLocaleDateString(loc, { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const t = (x: Date) => x.toLocaleTimeString(loc, { timeZone: tz, hour: '2-digit', minute: '2-digit' });
+  return { date: date.charAt(0).toUpperCase() + date.slice(1), time: endIso ? `${t(d)} – ${t(new Date(endIso))}` : t(d) };
+}
+
+type Ctx = {
+  reservation: Record<string, any>;
+  listing: Record<string, any>;
+  tenant: Record<string, any>;
+  optionName: string | null;
+  lang: Lang;
+  showPolicies?: boolean;
+};
+
+async function loadContext(reservationId: string): Promise<Ctx | null> {
+  const { data: reservation } = await supabaseAdmin.from('reservations').select('*').eq('id', reservationId).maybeSingle();
+  if (!reservation) return null;
+  const [{ data: listing }, { data: tenant }] = await Promise.all([
+    supabaseAdmin.from('listings').select('*').eq('id', reservation.listing_id).maybeSingle(),
+    supabaseAdmin.from('tenants').select('*').eq('id', reservation.tenant_id).maybeSingle(),
+  ]);
+  if (!listing || !tenant) return null;
+  const lang: Lang = reservation.customer_language === 'es' ? 'es' : 'en';
+  return { reservation, listing, tenant, optionName: null, lang };
+}
+
+function layout(ctx: Ctx, title: string, intro: string, rows: [string, string][], footer: string) {
+  const { tenant, lang } = ctx;
+  const t = TXT[lang];
+  const color = tenant.primary_color || '#2563eb';
+  const { listing } = ctx;
+  const block = (label: string, text: unknown) => text ? `<div style="margin:16px 0 0"><div style="font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.04em">${esc(label)}</div><div style="margin-top:4px;color:#334155;font-size:14px;line-height:1.55;white-space:pre-line">${esc(text)}</div></div>` : '';
+  const extras = ctx.showPolicies === false ? '' : block(t.meeting, [listing.meeting_point, listing.meeting_instructions].filter(Boolean).join('\n')) + block(t.cancellation, listing.cancellation_policy_text);
+  const custom = tenant.email_custom_message ? `<div style="margin:20px 0 0;padding:14px 16px;background:#f8fafc;border-radius:10px;color:#334155;font-size:14px;line-height:1.55;white-space:pre-line">${esc(tenant.email_custom_message)}</div>` : '';
+  const logo = tenant.logo_url
+    ? `<img src="${esc(tenant.logo_url)}" alt="${esc(tenant.name)}" style="max-height:48px;max-width:220px">`
+    : `<div style="font-size:20px;font-weight:700;color:#0f172a">${esc(tenant.name)}</div>`;
+  return `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
+<table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
+<tr><td style="padding:24px 28px;border-bottom:4px solid ${esc(color)}">${logo}</td></tr>
+<tr><td style="padding:28px">
+<h1 style="margin:0 0 8px;font-size:22px;color:#0f172a">${esc(title)}</h1>
+<p style="margin:0 0 18px;color:#475569;font-size:15px">${esc(intro)}</p>
+<table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;color:#0f172a">
+${rows.map(([k, v]) => `<tr><td style="padding:8px 0;color:#64748b;border-bottom:1px solid #f1f5f9">${esc(k)}</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #f1f5f9">${esc(v)}</td></tr>`).join('')}
+</table>
+${extras}
+${custom}
+<p style="margin:22px 0 0;color:#475569;font-size:14px">${esc(footer)}</p>
+<p style="margin:6px 0 0;color:#475569;font-size:14px">${esc(t.seeYou)}<br><strong>${esc(tenant.name)}</strong>${tenant.phone ? ` · ${esc(tenant.phone)}` : ''}</p>
+</td></tr></table></td></tr></table></body></html>`;
+}
+
+function bookingRows(ctx: Ctx): [string, string][] {
+  const { reservation: r, listing, lang, optionName } = ctx;
+  const t = TXT[lang];
+  const tz = r.timezone || listing.timezone || 'UTC';
+  const { date, time } = dateParts(r.start_at, r.end_at, tz, lang);
+  const rows: [string, string][] = [
+    [t.reference, r.booking_reference],
+    [t.boat, listing.name],
+  ];
+  if (optionName) rows.push([t.package, optionName]);
+  rows.push([t.date, date], [t.time, time], [t.guests, String(r.guest_count ?? '')]);
+  const cur = r.currency || listing.currency || 'USD';
+  if (Number(r.amount_paid) > 0) rows.push([t.paid, money(r.amount_paid, cur, lang)]);
+  if (Number(r.balance_due) > 0) rows.push([t.balance, money(r.balance_due, cur, lang)]);
+  return rows;
+}
+
+async function send(params: { to: string; subject: string; html: string; fromName: string; replyTo?: string | null; tenant: Record<string, any> }) {
+  const key = await resendKey();
+  if (!key) return { ok: false, error: 'Resend not configured' };
+  const fromAddr = params.tenant.powered_by === 'nautium' ? FROM_ADDRESS_NAUTIUM : FROM_ADDRESS_DEFAULT;
+  const fromName = params.fromName.replace(/["<>]/g, '');
+  const resp = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: `${fromName} <${fromAddr}>`,
+      to: [params.to],
+      subject: params.subject,
+      html: params.html,
+      ...(params.replyTo ? { reply_to: params.replyTo } : {}),
+    }),
+  });
+  if (!resp.ok) {
+    const body = await resp.text().catch(() => '');
+    return { ok: false, error: `Resend ${resp.status}: ${body.slice(0, 200)}` };
+  }
+  return { ok: true };
+}
+
+const replyToOf = (tenant: Record<string, any>) => tenant.email_reply_to || tenant.email || null;
+
+/** Confirmation to the customer + "new booking" notice to the business. Safe to call more than once. */
+export async function sendBookingConfirmedEmails(reservationId: string): Promise<void> {
+  try {
+    const ctx = await loadContext(reservationId);
+    if (!ctx) return;
+    const { reservation: r, tenant, lang } = ctx;
+    if (r.booking_status !== 'confirmed' || r.confirmation_email_sent_at) return;
+
+    // Claim it first so two callers (webhook + success page) never send twice.
+    const { data: claimed } = await supabaseAdmin.from('reservations')
+      .update({ confirmation_email_sent_at: new Date().toISOString() })
+      .eq('id', r.id).is('confirmation_email_sent_at', null).select('id');
+    if (!claimed || claimed.length === 0) return;
+
+    const rows = bookingRows(ctx);
+    if (tenant.email_confirmation_enabled && r.client_email) {
+      const t = TXT[lang];
+      const name = String(r.client_name || '').trim().split(' ')[0];
+      const res = await send({
+        to: r.client_email,
+        subject: `${t.confirmedSubject} · ${tenant.name}`,
+        html: layout(ctx, t.confirmedSubject, `${t.hi}${name ? ' ' + name : ''}, ${t.confirmedIntro.charAt(0).toLowerCase()}${t.confirmedIntro.slice(1)}`, rows, t.questions),
+        fromName: tenant.name, replyTo: replyToOf(tenant), tenant,
+      });
+      if (!res.ok) console.error('[booking-email] confirmation', res.error);
+    }
+
+    const ownerTo = replyToOf(tenant);
+    if (tenant.email_owner_notify_enabled && ownerTo) {
+      // The business sees it in the language of its dashboard; default Spanish for Nautium businesses.
+      const ownerLang: Lang = tenant.powered_by === 'nautium' ? 'es' : 'en';
+      const t = TXT[ownerLang];
+      const ownerCtx = { ...ctx, lang: ownerLang };
+      const ownerRows = bookingRows(ownerCtx);
+      ownerRows.splice(1, 0, [t.customer, r.client_name || ''], ...(r.client_email ? [[t.email, r.client_email] as [string, string]] : []), ...(r.client_phone ? [[t.phone, r.client_phone] as [string, string]] : []));
+      const res = await send({
+        to: ownerTo,
+        subject: `${t.ownerSubject} · ${r.booking_reference}`,
+        html: layout({ ...ownerCtx, showPolicies: false, tenant: { ...tenant, email_custom_message: null } }, t.ownerSubject, t.ownerIntro, ownerRows, ''),
+        fromName: tenant.name, replyTo: r.client_email || null, tenant,
+      });
+      if (!res.ok) console.error('[booking-email] owner', res.error);
+    }
+  } catch (err) {
+    console.error('[booking-email] confirmed', err);
+  }
+}
+
+/** Reminders for confirmed trips starting within each business's reminder window. */
+export async function sendDueReminders(): Promise<{ sent: number; checked: number }> {
+  const { data: tenants } = await supabaseAdmin.from('tenants').select('id, email_reminder_hours').eq('email_reminder_enabled', true);
+  let sent = 0, checked = 0;
+  for (const tn of tenants || []) {
+    const hours = Number(tn.email_reminder_hours) || 24;
+    const { data: due } = await supabaseAdmin.from('reservations')
+      .select('id')
+      .eq('tenant_id', tn.id)
+      .eq('booking_status', 'confirmed')
+      .is('reminder_email_sent_at', null)
+      .not('client_email', 'is', null)
+      .gt('start_at', new Date().toISOString())
+      .lte('start_at', new Date(Date.now() + hours * 3600_000).toISOString());
+    for (const row of due || []) {
+      checked++;
+      const ctx = await loadContext(row.id);
+      if (!ctx) continue;
+      const { data: claimed } = await supabaseAdmin.from('reservations')
+        .update({ reminder_email_sent_at: new Date().toISOString() })
+        .eq('id', row.id).is('reminder_email_sent_at', null).select('id');
+      if (!claimed || claimed.length === 0) continue;
+      const t = TXT[ctx.lang];
+      const name = String(ctx.reservation.client_name || '').trim().split(' ')[0];
+      const res = await send({
+        to: ctx.reservation.client_email,
+        subject: `${t.reminderSubject} · ${ctx.tenant.name}`,
+        html: layout(ctx, t.reminderSubject, `${t.hi}${name ? ' ' + name : ''}, ${t.reminderIntro.charAt(0).toLowerCase()}${t.reminderIntro.slice(1)}`, bookingRows(ctx), t.questions),
+        fromName: ctx.tenant.name, replyTo: replyToOf(ctx.tenant), tenant: ctx.tenant,
+      });
+      if (res.ok) sent++;
+      else console.error('[booking-email] reminder', res.error);
+    }
+  }
+  return { sent, checked };
+}
+
+/** For previews/tests: the customer confirmation HTML built from plain data. */
+export function previewConfirmationHtml(ctx: Ctx): string {
+  const t = TXT[ctx.lang];
+  return layout(ctx, t.confirmedSubject, t.confirmedIntro, bookingRows(ctx), t.questions);
+}

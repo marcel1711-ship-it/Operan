@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-server';
 import { getStripeClientAsync, getStripeWebhookSecretsAsync } from '@/lib/integrations/stripe-server';
+import { sendBookingConfirmedEmails } from '@/lib/services/booking-email-service';
 import type { Stripe } from 'stripe';
 
 async function verifyWebhookEvent(
@@ -169,6 +170,7 @@ async function handleCheckoutCompleted(client: Stripe, event: Stripe.Event) {
       p_payment_type: metadata.payment_type || 'deposit',
       p_metadata: { session_id: session.id },
     });
+    await sendBookingConfirmedEmails(reservationId);
   }
 }
 
