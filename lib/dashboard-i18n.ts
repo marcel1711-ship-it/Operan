@@ -275,6 +275,21 @@ const ES: Record<string, string> = {
   "Stripe could not be connected.": "No se pudo conectar Stripe.",
   "Disconnect Stripe? Online payments will stop until you connect again.": "¿Desconectar Stripe? Los cobros online se detendrán hasta que vuelvas a conectar.",
   "Your browser blocked the Stripe window. Allow pop-ups for this page and try again.": "Tu navegador bloqueó la ventana de Stripe. Permite ventanas emergentes para esta página e inténtalo de nuevo.",
+  "Customer emails": "Correos a clientes",
+  "Emails go out with your business name and logo. When a customer replies, it reaches your email.": "Los correos salen con el nombre y logo de tu empresa. Si el cliente responde, te llega a tu correo.",
+  "Your email (replies and new booking notices)": "Tu correo (respuestas y avisos de reservas nuevas)",
+  "Message added to customer emails (optional)": "Mensaje que se añade a los correos (opcional)",
+  "E.g. what to bring, how to pay the balance, your WhatsApp…": "Ej.: qué traer, cómo pagar el saldo, tu WhatsApp…",
+  "The meeting point and cancellation policy of each boat are added automatically.": "El punto de encuentro y la política de cancelación de cada barco se añaden solos.",
+  "Booking confirmation": "Confirmación de reserva",
+  "Sent to the customer as soon as the payment is confirmed.": "Se envía al cliente en cuanto se confirma el pago.",
+  "Reminder before the trip": "Recordatorio antes de la salida",
+  "Time, meeting point and your message.": "Hora, punto de encuentro y tu mensaje.",
+  "hours before the trip": "horas antes de la salida",
+  "Email me for each new booking": "Avisarme por correo de cada reserva nueva",
+  "Sent to your email above.": "Se envía a tu correo de arriba.",
+  "Save emails": "Guardar correos",
+  "Enter a valid email address.": "Escribe un correo válido.",
 };
 
 export function dashboardLang(): 'en' | 'es' {

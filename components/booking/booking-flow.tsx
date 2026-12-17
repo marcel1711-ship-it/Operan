@@ -380,6 +380,7 @@ export function BookingFlow({
             reservation_id: result.reservation_id,
             booking_reference: result.booking_reference,
             access_token: accessToken,
+            lang,
           }),
         });
         const checkoutData = await checkoutResponse.json();

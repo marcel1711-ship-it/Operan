@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-server';
 import { getStripeClientAsync } from '@/lib/integrations/stripe-server';
+import { sendBookingConfirmedEmails } from '@/lib/services/booking-email-service';
 
 export async function POST(req: NextRequest) {
   try {
@@ -37,6 +38,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (reservation.payment_status === 'deposit_paid' || reservation.payment_status === 'paid_in_full' || reservation.booking_status === 'confirmed') {
+      await sendBookingConfirmedEmails(reservation_id);
       return NextResponse.json({ verified: true, booking_status: reservation.booking_status, payment_status: reservation.payment_status });
     }
 
@@ -103,6 +105,7 @@ export async function POST(req: NextRequest) {
         p_metadata: { source: 'direct_verification', session_id: session.id },
       });
 
+      await sendBookingConfirmedEmails(reservation_id);
       return NextResponse.json({ verified: true, booking_status: 'confirmed', payment_status: 'deposit_paid' });
     }
 

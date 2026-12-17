@@ -8,6 +8,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { reservation_id, tenant_id, booking_reference, access_token } = body;
+    const lang = body?.lang === 'es' ? 'es' : body?.lang === 'en' ? 'en' : null;
 
     if (!reservation_id) {
       return NextResponse.json(
@@ -88,6 +89,9 @@ export async function POST(req: NextRequest) {
         { status: 401 }
       );
     }
+
+    // Language the customer booked in, for their emails.
+    if (lang) await supabaseAdmin.from('reservations').update({ customer_language: lang }).eq('id', reservation_id).eq('tenant_id', resolvedTenantId);
 
     const baseUrl = getAppBaseUrl();
     const successUrl = `${baseUrl}/booking/${resolvedBookingReference}/payment/success?token=${access_token || ''}`;
