@@ -124,8 +124,10 @@ export default function IntegrationsPage() {
         requires_action: { type: 'info', text: 'Stripe onboarding is incomplete. Click Continue Setup to finish.' },
         error: { type: 'error', text: 'An error occurred during Stripe onboarding. Please try again.' },
       };
-      const msg = messages[stripeStatus];
-      if (msg) { setToast(msg); setTimeout(() => setToast(null), 5000); }
+      const reason = searchParams.get('reason');
+      const base = messages[stripeStatus];
+      const msg = base && reason && stripeStatus === 'error' ? { ...base, text: `${base.text} (${reason})` } : base;
+      if (msg) { setToast(msg); setTimeout(() => setToast(null), reason ? 20000 : 5000); }
       router.replace('/integrations');
     }
   }, [searchParams, router]);

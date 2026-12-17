@@ -14,17 +14,17 @@ export async function GET(req: NextRequest) {
 
   if (error) {
     console.error('[stripe-oauth-callback] Error:', error, errorDescription);
-    return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error`);
+    return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error&reason=${encodeURIComponent('stripe:' + error + (errorDescription ? ' - ' + errorDescription : ''))}`);
   }
 
   if (!code || !stateParam) {
-    return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error`);
+    return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error&reason=missing_code`);
   }
 
   const { tenantId, valid } = verifyOAuthState(stateParam);
   if (!valid || !tenantId) {
     console.error('[stripe-oauth-callback] Invalid or expired OAuth state');
-    return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error`);
+    return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error&reason=invalid_state`);
   }
 
   try {
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
 
     if (!secretKey) {
       console.error('[stripe-oauth-callback] No platform secret key to exchange OAuth code');
-      return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error`);
+      return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error&reason=no_platform_key`);
     }
 
     // Exchange the authorization code for access token
@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
 
     if (!access_token || !stripe_user_id) {
       console.error('[stripe-oauth-callback] Missing tokens in response');
-      return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error`);
+      return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error&reason=missing_tokens`);
     }
 
     // Verify we can use the token
@@ -125,6 +125,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=connected`);
   } catch (err) {
     console.error('[stripe-oauth-callback] Error exchanging code:', err);
-    return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error`);
+    const msg = err instanceof Error ? err.message : String(err);
+    return NextResponse.redirect(`${baseUrl}/integrations?stripe_status=error&reason=${encodeURIComponent('exchange: ' + msg.slice(0, 200))}`);
   }
 }
