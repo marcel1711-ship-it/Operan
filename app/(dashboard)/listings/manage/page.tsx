@@ -512,6 +512,8 @@ export default function ListingsPage() {
     if (!l.payment_mode) missing.push('Payment mode');
     if (l.payment_mode === 'deposit' && l.deposit_type === 'percentage' && (!l.deposit_percentage || l.deposit_percentage <= 0)) missing.push('Deposit percentage');
     if (l.payment_mode === 'deposit' && l.deposit_type === 'fixed' && (!l.deposit_fixed_amount || l.deposit_fixed_amount <= 0)) missing.push('Fixed deposit amount');
+    // A deposit of nothing would charge the customer only the booking fee: choose Full Payment instead.
+    if (l.payment_mode === 'deposit' && l.deposit_type !== 'percentage' && l.deposit_type !== 'fixed') missing.push('Deposit amount (or choose Full Payment)');
     if (l.payment_mode !== 'request_only' && (!l.hold_duration_minutes || l.hold_duration_minutes < 5)) missing.push('Hold duration (min 5 min)');
     return { ready: missing.length === 0, missing };
   }
