@@ -5,7 +5,8 @@ import { resolveCredential } from '@/lib/integrations/credential-resolver';
 import { verifyOAuthState } from '@/lib/integrations/crypto';
 
 export async function GET(req: NextRequest) {
-  const baseUrl = getAppBaseUrl();
+  // Use the origin the request came in on (operan.io), so the redirect URI matches what is registered in Stripe.
+  const baseUrl = new URL(req.url).origin || getAppBaseUrl();
   const code = req.nextUrl.searchParams.get('code');
   const stateParam = req.nextUrl.searchParams.get('state');
   const error = req.nextUrl.searchParams.get('error');
