@@ -92,6 +92,18 @@ export async function POST(req: NextRequest) {
 
     // Language the customer booked in, for their emails.
     if (lang) await supabaseAdmin.from('reservations').update({ customer_language: lang }).eq('id', reservation_id).eq('tenant_id', resolvedTenantId);
+    // Booking opened from a reseller's link / QR → credit it to that reseller (best effort).
+    const resellerCode = typeof body.reseller_code === 'string' ? body.reseller_code.trim().toLowerCase().slice(0, 40) : '';
+    if (resellerCode) {
+      try {
+        const { data: reseller } = await supabaseAdmin.from('resellers').select('id')
+          .eq('tenant_id', resolvedTenantId).eq('code', resellerCode).eq('is_active', true).maybeSingle();
+        if (reseller?.id) {
+          await supabaseAdmin.from('reservations').update({ reseller_id: reseller.id })
+            .eq('id', reservation_id).eq('tenant_id', resolvedTenantId).is('reseller_id', null);
+        }
+      } catch { /* attribution never blocks payment */ }
+    }
 
     const baseUrl = getAppBaseUrl();
     const successUrl = `${baseUrl}/booking/${resolvedBookingReference}/payment/success?token=${access_token || ''}`;

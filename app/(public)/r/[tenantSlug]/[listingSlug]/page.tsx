@@ -16,12 +16,14 @@ import {
   type BookingPricingOption,
 } from '@/components/booking/booking-flow';
 import { useTenantFavicon } from '@/hooks/use-tenant-favicon';
+import { captureResellerCode } from '@/lib/reseller-ref';
 
 export default function ListingDetailPage() {
   useBookingLang(); // re-render on EN/ES switch
   const params = useParams();
   const tenantSlug = params.tenantSlug as string;
   const listingSlug = params.listingSlug as string;
+  useEffect(() => { captureResellerCode(tenantSlug); }, [tenantSlug]);
 
   const [tenant, setTenant] = useState<BookingTenant | null>(null);
   const [listing, setListing] = useState<BookingListing | null>(null);

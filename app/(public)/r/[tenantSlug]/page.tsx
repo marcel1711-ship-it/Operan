@@ -14,6 +14,7 @@ import { BookingLanguageToggle } from '@/components/booking/language-toggle';
 import { formatCurrency } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { useTenantFavicon } from '@/hooks/use-tenant-favicon';
+import { captureResellerCode } from '@/lib/reseller-ref';
 
 type Tenant = {
   id: string; name: string; slug: string;
@@ -61,6 +62,7 @@ function TenantLandingPageInner() {
   const [activePhoto, setActivePhoto] = useState<Record<string, number>>({});
 
   useTenantFavicon(tenant?.logo_url);
+  useEffect(() => { captureResellerCode(slug); }, [slug]);
 
   useEffect(() => {
     if (tenant?.name) document.title = `${tenant.name} — Book Now`;

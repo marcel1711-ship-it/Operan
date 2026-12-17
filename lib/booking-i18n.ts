@@ -7,6 +7,13 @@ import { useSyncExternalStore } from 'react';
 export type BookingLang = 'en' | 'es';
 
 const ES: Record<string, string> = {
+  'The customer scans it, picks the package and pays.': 'El cliente lo escanea, elige el paquete y paga.',
+  'Availability': 'Disponibilidad',
+  'Today': 'Hoy',
+  'Fully booked': 'Sin horarios libres',
+  'Your QR for customers': 'Tu QR para clientes',
+  'The customer scans it, chooses and pays on their own phone.': 'El cliente lo escanea, elige y paga en su propio móvil.',
+  'This link is not active. Ask the business for a new one.': 'Este enlace no está activo. Pide uno nuevo a la empresa.',
   'Choose Your Charter': 'Elige tu salida',
   'Choose a date': 'Elige una fecha',
   'Pick a day to see the available times.': 'Elige un día para ver los horarios disponibles.',
