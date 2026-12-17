@@ -114,10 +114,13 @@ export async function createBookingCheckout(
   let platformFeeAmount = 0;
   const { data: tenantFee } = await supabaseAdmin
     .from('tenants')
-    .select('commission_percentage')
+    .select('commission_percentage, fee_collection')
     .eq('id', req.tenant_id)
     .maybeSingle();
   const commissionPct = tenantFee?.commission_percentage;
+  // 'invoice': the whole payment goes to the operator (works in any Stripe country);
+  // the platform bills its booking fees monthly from the Nautium commission summary.
+  const feeByInvoice = tenantFee?.fee_collection === 'invoice';
 
   const { data: feeConfig } = commissionPct != null
     ? { data: null }
@@ -126,7 +129,9 @@ export async function createBookingCheckout(
         .select('*')
         .maybeSingle();
 
-  if (bookingFee > 0) {
+  if (feeByInvoice) {
+    platformFeeAmount = 0;
+  } else if (bookingFee > 0) {
     // The customer paid the booking fee on top: it is exactly the platform's share.
     platformFeeAmount = Math.min(bookingFee, amountDue);
   } else if (commissionPct != null) {

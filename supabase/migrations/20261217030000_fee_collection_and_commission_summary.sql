@@ -1,0 +1,4 @@
+-- Recorded: applied directly to prod.
+-- tenants.fee_collection ('stripe' = application fee per payment, 'invoice' = billed monthly)
+-- nautium_commission_summary(p_key, p_tenant_id, p_months): monthly booking-fee totals for Nautium master admin
+-- confirm_payment_from_webhook: booking fee no longer counted in reservations.amount_paid / deposit_amount
