@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-server';
+import { getStripeClientAsync } from '@/lib/integrations/stripe-server';
 
 export async function POST(req: NextRequest) {
   try {
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
 
     const { data: integration } = await supabaseAdmin
       .from('tenant_integrations')
-      .select('credentials')
+      .select('credentials, external_account_id, environment')
       .eq('tenant_id', reservation.tenant_id)
       .eq('category', 'payments')
       .eq('provider', 'stripe')
@@ -63,15 +64,26 @@ export async function POST(req: NextRequest) {
 
     const creds = integration?.credentials as Record<string, string> | null;
     const secretKey = creds?.secret_key;
+    const connectedAccount = integration?.external_account_id || creds?.stripe_user_id || null;
 
-    if (!secretKey) {
+    // Tenants on their own keys: use them. Stripe Connect tenants: the session lives on the
+    // connected account, so read it with the platform key on behalf of that account.
+    let session;
+    let isLive = false;
+    if (secretKey) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const Stripe = require('stripe');
+      const stripe = new Stripe(secretKey, { apiVersion: '2025-08-27.basil' as string });
+      session = await stripe.checkout.sessions.retrieve(payment.provider_checkout_session_id);
+      isLive = secretKey.startsWith('sk_live_');
+    } else if (connectedAccount) {
+      const platform = await getStripeClientAsync();
+      if (!platform) return NextResponse.json({ verified: false, reason: 'Stripe not configured' });
+      session = await platform.checkout.sessions.retrieve(payment.provider_checkout_session_id, {}, { stripeAccount: connectedAccount });
+      isLive = integration?.environment === 'live';
+    } else {
       return NextResponse.json({ verified: false, reason: 'No Stripe credentials' });
     }
-
-    const Stripe = require('stripe');
-    const stripe = new Stripe(secretKey, { apiVersion: '2025-08-27.basil' as string });
-
-    const session = await stripe.checkout.sessions.retrieve(payment.provider_checkout_session_id);
 
     if (session.payment_status === 'paid') {
       const paymentIntentId = typeof session.payment_intent === 'string'
@@ -80,7 +92,7 @@ export async function POST(req: NextRequest) {
 
       await supabaseAdmin.rpc('confirm_payment_from_webhook', {
         p_provider: 'stripe',
-        p_environment: secretKey.startsWith('sk_live_') ? 'live' : 'test',
+        p_environment: isLive ? 'live' : 'test',
         p_provider_event_id: `verify_${payment.id}_${Date.now()}`,
         p_provider_checkout_id: session.id,
         p_provider_payment_id: paymentIntentId,
