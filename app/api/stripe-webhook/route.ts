@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-server';
-import { getStripeClientAsync, getStripeWebhookSecretAsync } from '@/lib/integrations/stripe-server';
+import { getStripeClientAsync, getStripeWebhookSecretsAsync } from '@/lib/integrations/stripe-server';
 import type { Stripe } from 'stripe';
 
 async function verifyWebhookEvent(
@@ -10,13 +10,15 @@ async function verifyWebhookEvent(
   const StripeLib = require('stripe');
 
   const platformClient = await getStripeClientAsync();
-  const platformSecret = await getStripeWebhookSecretAsync();
-  if (platformClient && platformSecret) {
-    try {
-      const event = platformClient.webhooks.constructEvent(body, signature, platformSecret);
-      return { event, client: platformClient };
-    } catch {
-      // Platform secret didn't match — try tenant secrets below
+  if (platformClient) {
+    // One secret per Stripe event destination ("Your account", "Connected accounts", live/test).
+    for (const platformSecret of await getStripeWebhookSecretsAsync()) {
+      try {
+        const event = platformClient.webhooks.constructEvent(body, signature, platformSecret);
+        return { event, client: platformClient };
+      } catch {
+        // try the next secret
+      }
     }
   }
 

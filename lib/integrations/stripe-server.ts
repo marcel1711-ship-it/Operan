@@ -88,6 +88,21 @@ export async function getStripeWebhookSecretAsync(): Promise<string | null> {
          await resolveCredential('stripe', 'STRIPE_WEBHOOK_SECRET', 'test');
 }
 
+/**
+ * Every webhook signing secret the platform may receive events for: vault (live and
+ * test) and the legacy environment variable. Each Stripe event destination signs with
+ * its own secret, so the webhook tries them all.
+ */
+export async function getStripeWebhookSecretsAsync(): Promise<string[]> {
+  const { getPlatformSecret } = await import('./platform-secret-service');
+  const found = [
+    await getPlatformSecret('stripe', 'STRIPE_WEBHOOK_SECRET', 'production'),
+    await getPlatformSecret('stripe', 'STRIPE_WEBHOOK_SECRET', 'test'),
+    process.env.STRIPE_WEBHOOK_SECRET || null,
+  ].filter((v): v is string => !!v && v.trim() !== '').map(v => v.trim());
+  return found.filter((v, i) => found.indexOf(v) === i);
+}
+
 export function getStripeWebhookSecret(): string | null {
   return process.env.STRIPE_WEBHOOK_SECRET || null;
 }
