@@ -220,6 +220,13 @@
   /* Inside the Nautium app the page must never slide sideways: wide content
      (tables, calendars) scrolls inside its own box instead. */
   html.shell-nautium, .shell-nautium body { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
+  /* Dropdowns were white text on white inside Nautium. */
+  .shell-nautium button[role="combobox"] { color: #111827 !important; background-color: #ffffff; border-color: #e5e7eb !important; }
+  .shell-nautium button[role="combobox"] [data-placeholder], .shell-nautium button[role="combobox"][data-placeholder] { color: #9ca3af !important; }
+  .shell-nautium [role="listbox"] { background-color: #ffffff !important; color: #111827 !important; border-color: #e5e7eb !important; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12); }
+  .shell-nautium [role="option"] { color: #111827 !important; }
+  .shell-nautium [role="option"][data-highlighted], .shell-nautium [role="option"]:focus { background-color: #eff6ff !important; color: #1d4ed8 !important; }
+  .shell-nautium select { color: #111827; background-color: #ffffff; }
   .shell-nautium .border-border { border-color: #e5e7eb !important; }
   .shell-nautium .shadow-card, .shell-nautium .shadow-sm { box-shadow: none !important; }
   .shell-nautium .bg-primary { background-color: #2563eb !important; }
