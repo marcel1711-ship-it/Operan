@@ -39,22 +39,23 @@ export async function setPlatformSecret(params: {
     const { encryptedValue, iv, authTag, version } = encryptSecret(plaintextValue);
     const lf = lastFour(plaintextValue);
 
-    // Upsert: if active row exists, update; otherwise insert
+    // Upsert. There is one row per (provider, secret, environment), unique in the DB,
+    // so a previously deleted (inactive) row must be reactivated, not re-inserted.
     const { data: existing } = await supabaseAdmin
       .from('platform_provider_secrets')
-      .select('id')
+      .select('id, is_active')
       .eq('provider_key', providerKey)
       .eq('secret_name', secretName)
       .eq('environment', environment)
-      .eq('is_active', true)
       .maybeSingle();
 
-    const wasExisting = !!existing;
+    const wasExisting = !!existing && existing.is_active === true;
 
     if (existing) {
-      await supabaseAdmin
+      const { error: updErr } = await supabaseAdmin
         .from('platform_provider_secrets')
         .update({
+          is_active: true,
           encrypted_value: encryptedValue,
           encryption_iv: iv,
           authentication_tag: authTag,
@@ -66,8 +67,9 @@ export async function setPlatformSecret(params: {
           updated_at: new Date().toISOString(),
         })
         .eq('id', existing.id);
+      if (updErr) throw new Error(updErr.message);
     } else {
-      await supabaseAdmin
+      const { error: insErr } = await supabaseAdmin
         .from('platform_provider_secrets')
         .insert({
           provider_key: providerKey,
@@ -82,6 +84,7 @@ export async function setPlatformSecret(params: {
           configured_by: configuredBy,
           verification_status: 'unverified',
         });
+      if (insErr) throw new Error(insErr.message);
     }
 
     clearCredentialCache(providerKey, secretName);

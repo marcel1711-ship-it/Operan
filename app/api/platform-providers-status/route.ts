@@ -63,17 +63,19 @@ function checkEnvVar(envVar: string): boolean {
 async function checkCredential(providerKey: string, secretName: string, envVar: string): Promise<boolean> {
   const inVault = await hasCredential(providerKey, secretName, 'production');
   if (inVault) return true;
-  // Also check test env for stripe
-  if (providerKey === 'stripe') {
-    const inVaultTest = await hasCredential(providerKey, secretName, 'test');
-    if (inVaultTest) return true;
-  }
+  // Also check the test environment
+  const inVaultTest = await hasCredential(providerKey, secretName, 'test');
+  if (inVaultTest) return true;
   return checkEnvVar(envVar);
 }
 
 async function buildCredentialStatus(def: ProviderDefinition): Promise<CredentialStatus[]> {
-  const vaultSecrets = await listProviderSecrets(def.providerKey, 'production');
-  const vaultNames = new Set(vaultSecrets.filter(s => s.is_configured).map(s => s.secret_name));
+  // A key saved under either environment (production or test) counts as configured.
+  const [prodSecrets, testSecrets] = await Promise.all([
+    listProviderSecrets(def.providerKey, 'production'),
+    listProviderSecrets(def.providerKey, 'test'),
+  ]);
+  const vaultNames = new Set([...prodSecrets, ...testSecrets].filter(s => s.is_configured).map(s => s.secret_name));
 
   return Promise.all(def.credentials.map(async cred => {
     const inVault = vaultNames.has(cred.env_var);
