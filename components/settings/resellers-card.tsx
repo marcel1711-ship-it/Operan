@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { D } from '@/lib/dashboard-i18n';
 import { codeFromName } from '@/lib/reseller-ref';
+import { authFetch } from '@/lib/auth-fetch';
 
 type Reseller = { id: string; name: string; kind: string; phone: string | null; commission_percentage: number; code: string; is_active: boolean };
 type Sales = { count: number; total: number };
@@ -21,6 +22,7 @@ const KINDS: { v: string; l: string }[] = [
   { v: 'seller', l: 'Street seller' }, { v: 'hotel', l: 'Hotel' }, { v: 'concierge', l: 'Concierge' }, { v: 'agency', l: 'Agency' }, { v: 'other', l: 'Other' },
 ];
 
+function monthKey(offset: number) { const d = monthStart(offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
 function monthStart(offset: number) { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); d.setMonth(d.getMonth() + offset); return d; }
 
 export function ResellersCard({ tenantId, tenantSlug, currency = 'USD' }: { tenantId: string; tenantSlug: string; currency?: string }) {
@@ -31,6 +33,8 @@ export function ResellersCard({ tenantId, tenantSlug, currency = 'USD' }: { tena
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [paid, setPaid] = useState<Record<string, boolean>>({}); // `${resellerId}:${YYYY-MM}`
+  const [paying, setPaying] = useState<string | null>(null);
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.operan.io';
   const customerLink = (r: Reseller) => `${origin}/r/${tenantSlug}?v=${r.code}`;
   const sellerLink = (r: Reseller) => `${origin}/r/${tenantSlug}/disponibilidad?v=${r.code}`;
@@ -53,7 +57,23 @@ export function ResellersCard({ tenantId, tenantSlug, currency = 'USD' }: { tena
       bucket.count++; bucket.total += Number(r.total_amount) || 0;
     }
     setSales(agg);
+    const { data: pays } = await supabase.from('reseller_payouts').select('reseller_id, period_month')
+      .eq('tenant_id', tenantId).gte('period_month', `${monthKey(-1)}-01`);
+    setPaid(Object.fromEntries(((pays || []) as { reseller_id: string; period_month: string }[]).map(p => [`${p.reseller_id}:${p.period_month.slice(0, 7)}`, true])));
   }, [tenantId]);
+
+  const markPaid = async (r: Reseller, month: string) => {
+    if (!window.confirm(D('Mark this commission as paid? It is also recorded as an expense in the boat finances.'))) return;
+    setPaying(`${r.id}:${month}`); setError(null);
+    const resp = await authFetch('/api/resellers/payout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tenant_id: tenantId, reseller_id: r.id, month }),
+    });
+    const out = await resp.json().catch(() => ({}));
+    setPaying(null);
+    if (!resp.ok) { setError(out.error || D('Could not mark it as paid.')); return; }
+    load();
+  };
 
   useEffect(() => { load(); }, [load]);
 
@@ -143,6 +163,21 @@ export function ResellersCard({ tenantId, tenantSlug, currency = 'USD' }: { tena
                     {s?.prev.count ? <> · {D('Last month')}: {s.prev.count} · {commission(s.prev.total)}</> : null}
                   </p>
                 </div>
+                {([[-1, s?.prev], [0, s?.now]] as const).map(([off, b]) => {
+                  const m = monthKey(off); const owed = (b?.total || 0) * (Number(r.commission_percentage) || 0) / 100;
+                  if (!b?.count || owed <= 0) return null;
+                  const isPaid = paid[`${r.id}:${m}`];
+                  return (
+                    <div key={m} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2 text-xs">
+                      <span>{off === 0 ? D('This month') : D('Last month')} · {D('commission')} <strong>{money(owed)}</strong></span>
+                      {isPaid ? <span className="flex items-center gap-1 font-medium text-emerald-600"><Check className="h-3.5 w-3.5" />{D('Paid')}</span> : (
+                        <Button size="sm" variant="outline" disabled={paying === `${r.id}:${m}`} onClick={() => markPaid(r, m)}>
+                          {paying === `${r.id}:${m}` ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Check className="mr-1 h-3.5 w-3.5" />}{D('Mark as paid')}
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
                 {r.is_active && (
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="outline" onClick={() => downloadQr(r)}><Download className="mr-1 h-4 w-4" />{D('QR for customers')}</Button>
