@@ -289,6 +289,10 @@ const ES: Record<string, string> = {
   "Email me for each new booking": "Avisarme por correo de cada reserva nueva",
   "Sent to your email above.": "Se envía a tu correo de arriba.",
   "Save emails": "Guardar correos",
+  "WhatsApp for customers (optional)": "WhatsApp para clientes (opcional)",
+  "Arrive how many minutes before? (optional)": "¿Cuántos minutos antes deben llegar? (opcional)",
+  "Customer emails show your email and WhatsApp as clickable contacts, and the arrival time highlighted.": "Los correos al cliente muestran tu correo y tu WhatsApp para que te contacten con un toque, y la hora de llegada destacada.",
+  "Enter the WhatsApp number with country code, e.g. +52 624 123 4567.": "Escribe el WhatsApp con código de país, p. ej. +52 624 123 4567.",
   "Enter a valid email address.": "Escribe un correo válido.",
 };
 

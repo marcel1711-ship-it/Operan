@@ -37,6 +37,8 @@ const TXT: Record<Lang, Record<string, string>> = {
     phone: 'Phone',
     meeting: 'Meeting point',
     cancellation: 'Cancellation policy',
+    arrive: 'Please arrive {n} minutes before departure.',
+    contactUs: 'Questions? Contact us:',
   },
   es: {
     confirmedSubject: 'Tu reserva está confirmada',
@@ -61,8 +63,16 @@ const TXT: Record<Lang, Record<string, string>> = {
     phone: 'Teléfono',
     meeting: 'Punto de encuentro',
     cancellation: 'Política de cancelación',
+    arrive: 'Por favor llega {n} minutos antes de la salida.',
+    contactUs: '¿Preguntas? Contáctanos:',
   },
 };
+
+// wa.me needs digits only, with country code (e.g. +52 624 123 4567 → 526241234567).
+export function whatsappLink(raw: unknown): string | null {
+  const digits = String(raw ?? '').replace(/\D/g, '');
+  return digits.length >= 8 ? `https://wa.me/${digits}` : null;
+}
 
 async function resendKey(): Promise<string | null> {
   return (await getPlatformSecret('resend', 'RESEND_API_KEY', 'production'))
@@ -113,6 +123,20 @@ function layout(ctx: Ctx, title: string, intro: string, rows: [string, string][]
   const { listing } = ctx;
   const block = (label: string, text: unknown) => text ? `<div style="margin:16px 0 0"><div style="font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.04em">${esc(label)}</div><div style="margin-top:4px;color:#334155;font-size:14px;line-height:1.55;white-space:pre-line">${esc(text)}</div></div>` : '';
   const extras = ctx.showPolicies === false ? '' : block(t.meeting, [listing.meeting_point, listing.meeting_instructions].filter(Boolean).join('\n')) + block(t.cancellation, listing.cancellation_policy_text);
+  const arriveMin = Number(tenant.email_arrive_minutes) || 0;
+  const arrive = ctx.showPolicies === false || arriveMin <= 0 ? ''
+    : `<div style="margin:18px 0 0;padding:12px 16px;background:#fff7ed;border-left:4px solid ${esc(color)};border-radius:8px;color:#0f172a;font-size:15px;font-weight:600">⏰ ${esc(t.arrive.replace('{n}', String(arriveMin)))}</div>`;
+  const reply = tenant.email_reply_to || tenant.email || '';
+  const wa = whatsappLink(tenant.email_whatsapp);
+  const link = (href: string, text: string) => `<a href="${esc(href)}" style="color:${esc(color)};font-weight:600;text-decoration:none">${esc(text)}</a>`;
+  const contactParts = [
+    reply ? `✉️ ${link(`mailto:${reply}`, reply)}` : '',
+    wa ? `💬 ${link(wa, `WhatsApp ${String(tenant.email_whatsapp).trim()}`)}` : '',
+  ].filter(Boolean);
+  const footerHtml = !footer ? ''
+    : ctx.showPolicies !== false && contactParts.length
+      ? `<p style="margin:22px 0 0;color:#475569;font-size:14px;line-height:1.7">${esc(t.contactUs)}<br>${contactParts.join('<br>')}</p>`
+      : `<p style="margin:22px 0 0;color:#475569;font-size:14px">${esc(footer)}</p>`;
   const custom = tenant.email_custom_message ? `<div style="margin:20px 0 0;padding:14px 16px;background:#f8fafc;border-radius:10px;color:#334155;font-size:14px;line-height:1.55;white-space:pre-line">${esc(tenant.email_custom_message)}</div>` : '';
   const logo = tenant.logo_url
     ? `<img src="${esc(tenant.logo_url)}" alt="${esc(tenant.name)}" style="max-height:48px;max-width:220px">`
@@ -127,9 +151,10 @@ function layout(ctx: Ctx, title: string, intro: string, rows: [string, string][]
 <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;color:#0f172a">
 ${rows.map(([k, v]) => `<tr><td style="padding:8px 0;color:#64748b;border-bottom:1px solid #f1f5f9">${esc(k)}</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #f1f5f9">${esc(v)}</td></tr>`).join('')}
 </table>
+${arrive}
 ${extras}
 ${custom}
-<p style="margin:22px 0 0;color:#475569;font-size:14px">${esc(footer)}</p>
+${footerHtml}
 <p style="margin:6px 0 0;color:#475569;font-size:14px">${esc(t.seeYou)}<br><strong>${esc(tenant.name)}</strong>${tenant.phone ? ` · ${esc(tenant.phone)}` : ''}</p>
 </td></tr></table></td></tr></table></body></html>`;
 }

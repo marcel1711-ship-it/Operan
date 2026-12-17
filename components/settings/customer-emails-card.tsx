@@ -19,6 +19,8 @@ type Form = {
   email_reminder_enabled: boolean;
   email_reminder_hours: number;
   email_owner_notify_enabled: boolean;
+  email_arrive_minutes: string;
+  email_whatsapp: string;
 };
 
 function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint: string }) {
@@ -49,7 +51,7 @@ export function CustomerEmailsCard({ tenantId }: { tenantId: string }) {
 
   useEffect(() => {
     supabase.from('tenants')
-      .select('email, email_reply_to, email_custom_message, email_confirmation_enabled, email_reminder_enabled, email_reminder_hours, email_owner_notify_enabled')
+      .select('email, email_reply_to, email_custom_message, email_confirmation_enabled, email_reminder_enabled, email_reminder_hours, email_owner_notify_enabled, email_arrive_minutes, email_whatsapp')
       .eq('id', tenantId).maybeSingle()
       .then(({ data }) => {
         if (!data) return;
@@ -60,6 +62,8 @@ export function CustomerEmailsCard({ tenantId }: { tenantId: string }) {
           email_reminder_enabled: !!data.email_reminder_enabled,
           email_reminder_hours: Number(data.email_reminder_hours) || 24,
           email_owner_notify_enabled: !!data.email_owner_notify_enabled,
+          email_arrive_minutes: data.email_arrive_minutes ? String(data.email_arrive_minutes) : '',
+          email_whatsapp: data.email_whatsapp || '',
         });
       });
   }, [tenantId]);
@@ -69,6 +73,10 @@ export function CustomerEmailsCard({ tenantId }: { tenantId: string }) {
     const reply = form.email_reply_to.trim();
     if (reply && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reply)) { setError(D('Enter a valid email address.')); return; }
     setSaving(true); setError(null); setSaved(false);
+    const wa = form.email_whatsapp.trim();
+    if (wa && wa.replace(/\D/g, '').length < 8) { setError(D('Enter the WhatsApp number with country code, e.g. +52 624 123 4567.')); return; }
+    const arriveRaw = Math.round(Number(form.email_arrive_minutes) || 0);
+    const arrive = arriveRaw > 0 ? Math.min(240, arriveRaw) : null;
     const hours = Math.min(168, Math.max(1, Math.round(Number(form.email_reminder_hours) || 24)));
     const { error: err } = await supabase.from('tenants').update({
       email_reply_to: reply || null,
@@ -77,6 +85,8 @@ export function CustomerEmailsCard({ tenantId }: { tenantId: string }) {
       email_reminder_enabled: form.email_reminder_enabled,
       email_reminder_hours: hours,
       email_owner_notify_enabled: form.email_owner_notify_enabled,
+      email_arrive_minutes: arrive,
+      email_whatsapp: wa || null,
     }).eq('id', tenantId);
     setSaving(false);
     if (err) setError(err.message);
@@ -99,6 +109,18 @@ export function CustomerEmailsCard({ tenantId }: { tenantId: string }) {
             <Label className="text-xs font-medium text-muted-foreground">{D('Your email (replies and new booking notices)')}</Label>
             <Input type="email" value={form.email_reply_to} onChange={e => setForm({ ...form, email_reply_to: e.target.value })} placeholder="reservations@yourbusiness.com" className="bg-[var(--card-bg)]" />
           </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-muted-foreground">{D('WhatsApp for customers (optional)')}</Label>
+              <Input type="tel" inputMode="tel" value={form.email_whatsapp} onChange={e => setForm({ ...form, email_whatsapp: e.target.value })} placeholder="+52 624 123 4567" className="bg-[var(--card-bg)]" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-muted-foreground">{D('Arrive how many minutes before? (optional)')}</Label>
+              <Input type="number" min={0} max={240} inputMode="numeric" value={form.email_arrive_minutes} onChange={e => setForm({ ...form, email_arrive_minutes: e.target.value })} placeholder="15" className="bg-[var(--card-bg)]" />
+            </div>
+          </div>
+          <p className="-mt-2 text-[11px] text-muted-foreground">{D('Customer emails show your email and WhatsApp as clickable contacts, and the arrival time highlighted.')}</p>
 
           <div className="space-y-1.5">
             <Label className="text-xs font-medium text-muted-foreground">{D('Message added to customer emails (optional)')}</Label>
