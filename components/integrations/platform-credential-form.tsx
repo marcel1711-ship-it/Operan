@@ -33,6 +33,7 @@ const PROVIDER_FIELDS: Record<string, CredentialField[]> = {
     { secretName: 'STRIPE_SECRET_KEY', label: 'Stripe Secret Key', placeholder: 'sk_test_... or sk_live_...', required: true, type: 'password' },
     { secretName: 'STRIPE_PUBLISHABLE_KEY', label: 'Stripe Publishable Key', placeholder: 'pk_test_... or pk_live_...', required: true, type: 'text' },
     { secretName: 'STRIPE_WEBHOOK_SECRET', label: 'Stripe Webhook Secret', placeholder: 'whsec_...', required: true, type: 'password' },
+    { secretName: 'STRIPE_CLIENT_ID', label: 'Stripe Connect Client ID (for "Connect with Stripe")', placeholder: 'ca_...', required: false, type: 'text' },
   ],
   resend: [
     { secretName: 'RESEND_API_KEY', label: 'Resend API Key', placeholder: 're_...', required: true, type: 'password' },
