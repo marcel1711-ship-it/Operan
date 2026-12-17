@@ -6,6 +6,10 @@ import { isNautiumShell } from '@/lib/shell';
 const KEY = 'operan_dash_lang';
 
 const ES: Record<string, string> = {
+  "Mark this commission as paid? It is also recorded as an expense in the boat finances.": "¿Marcar esta comisión como pagada? También se registra como gasto en las finanzas del barco.",
+  "Could not mark it as paid.": "No se pudo marcar como pagada.",
+  "Paid": "Pagada",
+  "Mark as paid": "Marcar como pagada",
   "Resellers": "Revendedores",
   "Add reseller": "Añadir revendedor",
   "Street sellers, hotels and concierges. Each gets a QR for customers: bookings paid from it are credited to them. They also get a link to check availability.": "Vendedores de calle, hoteles y conserjes. Cada uno tiene un QR para clientes: las reservas pagadas desde él se le asignan. También tiene un enlace para ver la disponibilidad.",
