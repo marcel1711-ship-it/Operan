@@ -5,6 +5,7 @@
 
 import { supabaseAdmin } from '@/lib/supabase-server';
 import { getPlatformSecret } from '@/lib/integrations/platform-secret-service';
+import { createHmac } from 'crypto';
 
 type Lang = 'en' | 'es';
 
@@ -150,7 +151,29 @@ function bookingRows(ctx: Ctx): [string, string][] {
   return rows;
 }
 
-async function send(params: { to: string; subject: string; html: string; fromName: string; replyTo?: string | null; tenant: Record<string, any> }) {
+// Businesses linked to Nautium: Nautium sends the email with its own Resend account
+// (same signed channel as the booking sync), so Operan needs no Resend key for them.
+async function sendViaNautium(listingId: string, payload: Record<string, unknown>) {
+  const { data: link } = await supabaseAdmin.from('nautium_sync_links')
+    .select('endpoint_url, signing_secret').eq('listing_id', listingId).eq('is_active', true).maybeSingle();
+  if (!link?.endpoint_url || !link.signing_secret) return null;
+  const url = String(link.endpoint_url).replace(/\/operan-webhook\/?$/, '/operan-email');
+  if (url === link.endpoint_url) return null;
+  const body = JSON.stringify({ listing_id: listingId, ...payload });
+  const t = Math.floor(Date.now() / 1000);
+  const v1 = createHmac('sha256', link.signing_secret).update(`${t}.${body}`).digest('hex');
+  const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-OPERAN-Signature': `t=${t},v1=${v1}` }, body });
+  if (!resp.ok) return { ok: false, error: `Nautium ${resp.status}: ${(await resp.text().catch(() => '')).slice(0, 200)}` };
+  return { ok: true };
+}
+
+async function send(params: { to: string; subject: string; html: string; fromName: string; replyTo?: string | null; tenant: Record<string, any>; listingId?: string }) {
+  if (params.tenant.powered_by === 'nautium' && params.listingId) {
+    const viaNautium = await sendViaNautium(params.listingId, {
+      to: params.to, subject: params.subject, html: params.html, from_name: params.fromName, reply_to: params.replyTo || null,
+    });
+    if (viaNautium) return viaNautium;
+  }
   const key = await resendKey();
   if (!key) return { ok: false, error: 'Resend not configured' };
   const fromAddr = params.tenant.powered_by === 'nautium' ? FROM_ADDRESS_NAUTIUM : FROM_ADDRESS_DEFAULT;
@@ -197,7 +220,7 @@ export async function sendBookingConfirmedEmails(reservationId: string): Promise
         to: r.client_email,
         subject: `${t.confirmedSubject} · ${tenant.name}`,
         html: layout(ctx, t.confirmedSubject, `${t.hi}${name ? ' ' + name : ''}, ${t.confirmedIntro.charAt(0).toLowerCase()}${t.confirmedIntro.slice(1)}`, rows, t.questions),
-        fromName: tenant.name, replyTo: replyToOf(tenant), tenant,
+        fromName: tenant.name, replyTo: replyToOf(tenant), tenant, listingId: r.listing_id,
       });
       if (!res.ok) console.error('[booking-email] confirmation', res.error);
     }
@@ -214,7 +237,7 @@ export async function sendBookingConfirmedEmails(reservationId: string): Promise
         to: ownerTo,
         subject: `${t.ownerSubject} · ${r.booking_reference}`,
         html: layout({ ...ownerCtx, showPolicies: false, tenant: { ...tenant, email_custom_message: null } }, t.ownerSubject, t.ownerIntro, ownerRows, ''),
-        fromName: tenant.name, replyTo: r.client_email || null, tenant,
+        fromName: tenant.name, replyTo: r.client_email || null, tenant, listingId: r.listing_id,
       });
       if (!res.ok) console.error('[booking-email] owner', res.error);
     }
@@ -251,7 +274,7 @@ export async function sendDueReminders(): Promise<{ sent: number; checked: numbe
         to: ctx.reservation.client_email,
         subject: `${t.reminderSubject} · ${ctx.tenant.name}`,
         html: layout(ctx, t.reminderSubject, `${t.hi}${name ? ' ' + name : ''}, ${t.reminderIntro.charAt(0).toLowerCase()}${t.reminderIntro.slice(1)}`, bookingRows(ctx), t.questions),
-        fromName: ctx.tenant.name, replyTo: replyToOf(ctx.tenant), tenant: ctx.tenant,
+        fromName: ctx.tenant.name, replyTo: replyToOf(ctx.tenant), tenant: ctx.tenant, listingId: ctx.reservation.listing_id,
       });
       if (res.ok) sent++;
       else console.error('[booking-email] reminder', res.error);
