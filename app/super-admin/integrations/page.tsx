@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { authFetch } from '@/lib/auth-fetch';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
@@ -59,7 +60,7 @@ export default function SuperAdminIntegrationsPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     const [statusRes, feeRes] = await Promise.all([
-      fetch('/api/platform-providers-status').then(r => r.json()).catch(() => ({ providers: [] })),
+      authFetch('/api/platform-providers-status').then(r => r.json()).catch(() => ({ providers: [] })),
       supabase.from('platform_fee_config').select('*').maybeSingle(),
     ]);
     setProviders((statusRes.providers || []) as ProviderReadiness[]);
