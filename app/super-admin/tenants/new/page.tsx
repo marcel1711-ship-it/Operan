@@ -23,6 +23,7 @@ type FormData = {
   email: string;
   plan: string;
   commission: string;
+  feeCollection: 'stripe' | 'invoice';
   template: string;
   domain: string;
   primary_color: string;
@@ -49,7 +50,7 @@ export default function CreateEditTenantPage() {
   const editId = searchParams.get('id');
 
   const [form, setForm] = useState<FormData>({
-    name: '', slug: '', email: '', plan: 'enterprise', commission: '', template: 'default',
+    name: '', slug: '', email: '', plan: 'enterprise', commission: '', feeCollection: 'stripe', template: 'default',
     domain: '', primary_color: '#0d9488', secondary_color: '#0f766e',
     tempPassword: '', integration_type: 'new_web', existing_website_url: '',
     status: 'trial', trial_ends_at: '',
@@ -75,6 +76,7 @@ export default function CreateEditTenantPage() {
         email: data.email || '',
         plan: data.plan || 'enterprise',
         commission: data.commission_percentage != null ? String(Number(data.commission_percentage)) : '',
+        feeCollection: data.fee_collection === 'invoice' ? 'invoice' : 'stripe',
         template: data.template || 'default',
         domain: data.domain || '',
         primary_color: data.primary_color || '#0d9488',
@@ -107,6 +109,7 @@ export default function CreateEditTenantPage() {
       // Commission model: every tenant is unlimited; pricing is the commission %
       plan: 'enterprise',
       commission_percentage: form.commission.trim() === '' ? null : Number(form.commission),
+      fee_collection: form.feeCollection,
       template: form.template,
       domain: form.domain.trim() || null,
       primary_color: form.primary_color,
@@ -354,7 +357,22 @@ export default function CreateEditTenantPage() {
                 className="border-[var(--border-default)] bg-[var(--card-bg)] text-[var(--text-primary)]"
               />
               <p className="text-[11px] text-[var(--text-muted)]">
-                % of each booking total, taken automatically from the online payment. Empty = no commission.
+                % of each booking total, added as a booking fee paid by the customer. Empty = no commission.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs text-[var(--text-secondary)]">How the commission is collected</Label>
+              <Select value={form.feeCollection} onValueChange={(v) => setForm({ ...form, feeCollection: v as 'stripe' | 'invoice' })}>
+                <SelectTrigger className="border-[var(--border-default)] bg-[var(--card-bg)] text-[var(--text-primary)]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="stripe">Automatic in each payment (US Stripe account)</SelectItem>
+                  <SelectItem value="invoice">Billed monthly (Mexico or other countries)</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Monthly: the whole payment goes to the business and the commission shows in Nautium to bill each month.
               </p>
             </div>
             <div className="space-y-1.5">
