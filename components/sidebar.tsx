@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Ship, CalendarDays, FileSignature, Compass,
   LogOut, ChevronDown, ClipboardList, Users, GitBranch,
   Zap, Mail, Plug, Building2, Palette, Bell, Receipt,
-  PanelLeftClose, PanelLeftOpen,
+  PanelLeftClose, PanelLeftOpen, Handshake,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth';
@@ -36,6 +36,7 @@ const navSections = [
       { href: '/reservations', label: 'Reservations', icon: CalendarDays },
       { href: '/listings/manage', label: 'Listings', icon: Ship },
       { href: '/customers', label: 'Customers', icon: Users },
+      { href: '/resellers', label: 'Resellers', icon: Handshake },
       { href: '/pipelines', label: 'Pipelines', icon: GitBranch },
       { href: '/automations', label: 'Automations', icon: Zap },
     ],
