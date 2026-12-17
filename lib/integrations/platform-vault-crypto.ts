@@ -31,11 +31,34 @@ export function encryptSecret(plaintext: string): EncryptedPayload {
   return { encryptedValue: encrypted, iv, authTag, version: CURRENT_VERSION };
 }
 
-export function decryptSecret(encryptedValue: Buffer, iv: Buffer, authTag: Buffer): string {
+/**
+ * The vault columns are text, and supabase-js stores a Buffer as its JSON form
+ * ({"type":"Buffer","data":[...]}). Accept that, a Postgres bytea hex string (\\x...),
+ * or a real Buffer.
+ */
+export function toBuffer(value: unknown): Buffer {
+  if (Buffer.isBuffer(value)) return value;
+  if (value instanceof Uint8Array) return Buffer.from(value);
+  if (value && typeof value === 'object' && Array.isArray((value as { data?: unknown }).data)) {
+    return Buffer.from((value as { data: number[] }).data);
+  }
+  if (typeof value === 'string') {
+    const v = value.trim();
+    if (v.startsWith('{')) {
+      const parsed = JSON.parse(v) as { data?: number[] };
+      if (Array.isArray(parsed.data)) return Buffer.from(parsed.data);
+    }
+    if (v.startsWith('\\x')) return Buffer.from(v.slice(2), 'hex');
+    return Buffer.from(v, 'base64');
+  }
+  throw new Error('Unsupported encrypted value format');
+}
+
+export function decryptSecret(encryptedValue: unknown, iv: unknown, authTag: unknown): string {
   const key = getMasterKey();
-  const decipher = createDecipheriv('aes-256-gcm', key, iv);
-  decipher.setAuthTag(authTag);
-  return Buffer.concat([decipher.update(encryptedValue), decipher.final()]).toString('utf8');
+  const decipher = createDecipheriv('aes-256-gcm', key, toBuffer(iv));
+  decipher.setAuthTag(toBuffer(authTag));
+  return Buffer.concat([decipher.update(toBuffer(encryptedValue)), decipher.final()]).toString('utf8');
 }
 
 export function maskSecret(plaintext: string): string {
