@@ -105,7 +105,9 @@ export async function POST(req: NextRequest) {
       } catch { /* attribution never blocks payment */ }
     }
 
-    const baseUrl = getAppBaseUrl();
+    // Send the guest back to the domain they booked on (operan.io or book.nautium.app)
+    const reqOrigin = req.headers.get('origin') || '';
+    const baseUrl = /^https:\/\/(book\.nautium\.app|(www\.)?operan\.io)$/.test(reqOrigin) ? reqOrigin : getAppBaseUrl();
     const successUrl = `${baseUrl}/booking/${resolvedBookingReference}/payment/success?token=${access_token || ''}`;
     const cancelUrl = `${baseUrl}/booking/${resolvedBookingReference}/payment/cancelled?token=${access_token || ''}`;
 

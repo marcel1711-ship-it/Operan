@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabase';
 import { D } from '@/lib/dashboard-i18n';
 import { codeFromName } from '@/lib/reseller-ref';
 import { authFetch } from '@/lib/auth-fetch';
+import { getAppUrl } from '@/lib/utils';
 
 type Reseller = { id: string; name: string; kind: string; phone: string | null; commission_percentage: number; code: string; is_active: boolean };
 type Sales = { count: number; total: number };
@@ -52,7 +53,7 @@ export function ResellersCard({ tenantId, tenantSlug, currency = 'USD' }: { tena
   const [showQr, setShowQr] = useState<Reseller | null>(null);
   const [paid, setPaid] = useState<Record<string, boolean>>({});
   const [paying, setPaying] = useState<string | null>(null);
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.operan.io';
+  const origin = getAppUrl();
   const customerLink = (r: Reseller) => `${origin}/r/${tenantSlug}?v=${r.code}`;
   const sellerLink = (r: Reseller) => `${origin}/r/${tenantSlug}/disponibilidad?v=${r.code}`;
   const money = (n: number) => new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(n);
