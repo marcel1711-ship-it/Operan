@@ -1,6 +1,7 @@
 'use client';
 
 import { D } from '@/lib/dashboard-i18n';
+import { appConfirm } from '@/components/ui/app-dialog';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Plus, Ship, Trash2, Pencil, X, Loader2, Anchor, DollarSign,
@@ -416,7 +417,7 @@ export default function ListingsPage() {
 
   async function deletePricingOption(idx: number) {
     const opt = pricingOptions[idx];
-    if (!confirm(`Delete pricing option "${opt.name || 'Untitled'}"?`)) return;
+    if (!(await appConfirm(`${D('Delete pricing option')} "${opt.name || 'Untitled'}"?`, { confirmLabel: D('Delete'), danger: true }))) return;
     if (opt.id) {
       const { error: delErr } = await supabase.from('listing_pricing_options').delete().eq('id', opt.id);
       if (delErr) { setError(`Failed to delete: ${delErr.message}`); return; }

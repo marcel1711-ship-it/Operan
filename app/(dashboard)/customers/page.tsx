@@ -8,6 +8,7 @@ import {
   Plus, ArrowUpDown, ChevronLeft, ChevronRight, Trash2,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { appAlert, appConfirm } from '@/components/ui/app-dialog';
 import { useAuth } from '@/lib/auth';
 import { fetchCustomersByTenant } from '@/lib/services/customer-service';
 import { Button } from '@/components/ui/button';
@@ -41,11 +42,11 @@ export default function CustomersPage() {
 
   async function deleteCustomer(id: string, name: string) {
     if (!tenant) return;
-    if (!window.confirm(`${D('Delete this customer?')} ${name}\n${D('This cannot be undone.')}`)) return;
+    if (!(await appConfirm(`${name}\n${D('This cannot be undone.')}`, { title: D('Delete this customer?'), confirmLabel: D('Delete'), danger: true }))) return;
     const { data, error } = await supabase.rpc('delete_customer', { p_customer_id: id, p_tenant_id: tenant.id });
     const out = data as { success?: boolean; error?: string } | null;
     if (error || !out?.success) {
-      window.alert(out?.error === 'has_active_bookings'
+      appAlert(out?.error === 'has_active_bookings'
         ? D('This customer has active bookings. Cancel or delete them first.')
         : D('Could not delete the customer.'));
       return;

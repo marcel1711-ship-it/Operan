@@ -14,6 +14,7 @@ import { D } from '@/lib/dashboard-i18n';
 import { codeFromName } from '@/lib/reseller-ref';
 import { authFetch } from '@/lib/auth-fetch';
 import { getAppUrl } from '@/lib/utils';
+import { appAlert, appConfirm } from '@/components/ui/app-dialog';
 
 type Reseller = { id: string; name: string; kind: string; phone: string | null; commission_percentage: number; code: string; is_active: boolean };
 type Sales = { count: number; total: number };
@@ -145,21 +146,21 @@ export function ResellersCard({ tenantId, tenantSlug, currency = 'USD' }: { tena
   };
 
   const toggle = async (r: Reseller) => {
-    if (r.is_active && !window.confirm(D('Deactivate this reseller? Their link and QR stop working.'))) return;
+    if (r.is_active && !(await appConfirm(D('Deactivate this reseller? Their link and QR stop working.'), { confirmLabel: D('Deactivate'), danger: true }))) return;
     await supabase.from('resellers').update({ is_active: !r.is_active, updated_at: new Date().toISOString() }).eq('id', r.id).eq('tenant_id', tenantId);
     load();
   };
 
   const remove = async (r: Reseller) => {
-    if (sales[r.id]?.ever) { window.alert(D('This reseller already has bookings, so it cannot be deleted. Deactivate it instead.')); return; }
-    if (!window.confirm(D('Delete this reseller? This cannot be undone.'))) return;
+    if (sales[r.id]?.ever) { appAlert(D('This reseller already has bookings, so it cannot be deleted. Deactivate it instead.')); return; }
+    if (!(await appConfirm(D('Delete this reseller? This cannot be undone.'), { confirmLabel: D('Delete'), danger: true }))) return;
     const { error: e } = await supabase.from('resellers').delete().eq('id', r.id).eq('tenant_id', tenantId);
-    if (e) { window.alert(e.message); return; }
+    if (e) { appAlert(e.message); return; }
     setEditing(null); load();
   };
 
   const markPaid = async (r: Reseller, month: string) => {
-    if (!window.confirm(D('Mark this commission as paid? It is also recorded as an expense in the boat finances.'))) return;
+    if (!(await appConfirm(D('Mark this commission as paid? It is also recorded as an expense in the boat finances.'), { confirmLabel: D('Mark as paid') }))) return;
     setPaying(`${r.id}:${month}`);
     const resp = await authFetch('/api/resellers/payout', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -167,7 +168,7 @@ export function ResellersCard({ tenantId, tenantSlug, currency = 'USD' }: { tena
     });
     const out = await resp.json().catch(() => ({}));
     setPaying(null);
-    if (!resp.ok) { window.alert(out.error || D('Could not mark it as paid.')); return; }
+    if (!resp.ok) { appAlert(out.error || D('Could not mark it as paid.')); return; }
     load();
   };
 
