@@ -54,6 +54,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Inside Nautium: light background from the first paint (no dark flash) */}
+        <script dangerouslySetInnerHTML={{ __html: "(function(){try{if(window.self===window.top)return;var q=new URLSearchParams(location.search);var n=q.get('shell')==='nautium'||/nautium\\.app/.test(document.referrer);if(n)sessionStorage.setItem('operan_shell','nautium');if(n||sessionStorage.getItem('operan_shell')==='nautium'){var h=document.documentElement;h.classList.add('theme-light','shell-nautium');h.style.background='#f9fafb';}}catch(e){}})();" }} />
         <Script
           id="meta-pixel"
           strategy="afterInteractive"

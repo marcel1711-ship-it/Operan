@@ -76,10 +76,26 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Nautium may only drive navigation from its own origins.
+const NAUTIUM_ORIGIN = /^https:\/\/(www\.|staging\.)?nautium\.app$/;
+
 function NautiumShell({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   useEffect(() => {
     document.documentElement.classList.add('theme-light', 'shell-nautium');
-  }, []);
+    // Tabs in Nautium switch pages without reloading the frame (fast, no flash).
+    function onMessage(e: MessageEvent) {
+      if (!NAUTIUM_ORIGIN.test(e.origin)) return;
+      const d = e.data as { type?: string; path?: unknown } | null;
+      if (d?.type !== 'nautium:navigate' || typeof d.path !== 'string') return;
+      if (!d.path.startsWith('/') || d.path.startsWith('//')) return;
+      router.push(d.path);
+      window.dispatchEvent(new CustomEvent('shell-navigate', { detail: d.path }));
+    }
+    window.addEventListener('message', onMessage);
+    try { window.parent.postMessage({ type: 'operan:ready' }, '*'); } catch { /* no parent */ }
+    return () => window.removeEventListener('message', onMessage);
+  }, [router]);
   return <div className="min-h-screen bg-[var(--app-bg)]">{children}</div>;
 }
 

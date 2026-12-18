@@ -60,6 +60,17 @@ export default function ReservationsPage() {
     const v = new URLSearchParams(window.location.search).get('view');
     return v === 'calendar' || v === 'departures' ? v : 'list';
   });
+  // Nautium tabs (Calendar / Bookings / Departures) change the view without reloading.
+  useEffect(() => {
+    function onNav(e: Event) {
+      const path = String((e as CustomEvent).detail || '');
+      if (!path.startsWith('/reservations')) return;
+      const v = new URLSearchParams(path.split('?')[1] || '').get('view');
+      setView(v === 'calendar' || v === 'departures' ? v : 'list');
+    }
+    window.addEventListener('shell-navigate', onNav);
+    return () => window.removeEventListener('shell-navigate', onNav);
+  }, []);
   const [nautiumBlocks, setNautiumBlocks] = useState<CalendarBlock[]>([]);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
