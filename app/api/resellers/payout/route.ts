@@ -23,8 +23,6 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const tenantId = String(body.tenant_id || '');
     const resellerId = String(body.reseller_id || '');
-    const month = String(body.month || ''); // YYYY-MM
-    if (!/^\d{4}-\d{2}$/.test(month)) return NextResponse.json({ error: 'invalid month' }, { status: 400 });
     const userId = await member(req, tenantId);
     if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
@@ -32,12 +30,11 @@ export async function POST(req: NextRequest) {
       .eq('id', resellerId).eq('tenant_id', tenantId).maybeSingle();
     if (!reseller) return NextResponse.json({ error: 'reseller not found' }, { status: 404 });
 
-    const start = new Date(`${month}-01T00:00:00Z`);
-    const end = new Date(start); end.setUTCMonth(end.getUTCMonth() + 1);
+    // Everything this reseller sold that is not paid yet (any month).
     const { data: rows } = await supabaseAdmin.from('reservations')
-      .select('listing_id, total_amount, currency')
+      .select('id, listing_id, total_amount, currency')
       .eq('tenant_id', tenantId).eq('reseller_id', resellerId).in('booking_status', ['confirmed', 'completed'])
-      .gte('created_at', start.toISOString()).lt('created_at', end.toISOString());
+      .is('reseller_payout_id', null);
     const pct = Number(reseller.commission_percentage) || 0;
     const perListing = new Map<string, number>();
     let currency = 'USD';
@@ -50,12 +47,15 @@ export async function POST(req: NextRequest) {
     if (amount <= 0) return NextResponse.json({ error: 'nothing to pay' }, { status: 400 });
 
     const { data: payout, error } = await supabaseAdmin.from('reseller_payouts').insert({
-      tenant_id: tenantId, reseller_id: resellerId, period_month: `${month}-01`, amount, currency, created_by: userId,
+      tenant_id: tenantId, reseller_id: resellerId, period_month: new Date().toISOString().slice(0, 8) + '01', amount, currency, created_by: userId,
     }).select('id').single();
-    if (error) return NextResponse.json({ error: error.code === '23505' ? 'already paid' : error.message }, { status: 409 });
+    if (error) return NextResponse.json({ error: error.message }, { status: 409 });
+    // Mark exactly those bookings as covered by this payout.
+    await supabaseAdmin.from('reservations').update({ reseller_payout_id: payout.id })
+      .in('id', (rows || []).map(r => r.id)).is('reseller_payout_id', null);
 
     // Expense per boat in Nautium (best effort; the payout is recorded either way).
-    const monthLabel = new Intl.DateTimeFormat('es-MX', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(start);
+    const monthLabel = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date());
     let sent = 0;
     for (const [listingId, value] of Array.from(perListing.entries())) {
       const { data: link } = await supabaseAdmin.from('nautium_sync_links').select('endpoint_url, signing_secret')

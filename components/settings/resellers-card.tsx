@@ -44,7 +44,8 @@ async function copyText(text: string) {
 
 export function ResellersCard({ tenantId, tenantSlug, currency = 'USD' }: { tenantId: string; tenantSlug: string; currency?: string }) {
   const [list, setList] = useState<Reseller[] | null>(null);
-  const [sales, setSales] = useState<Record<string, { now: Sales; prev: Sales; ever: number }>>({});
+  const [sales, setSales] = useState<Record<string, { now: Sales; prev: Sales; ever: number; unpaid: Sales }>>({});
+  const [paidNow, setPaidNow] = useState<Record<string, number>>({});
   const [qr, setQr] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<Reseller | 'new' | null>(null);
   const [form, setForm] = useState<Form>(EMPTY);
@@ -52,7 +53,6 @@ export function ResellersCard({ tenantId, tenantSlug, currency = 'USD' }: { tena
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [showQr, setShowQr] = useState<Reseller | null>(null);
-  const [paid, setPaid] = useState<Record<string, boolean>>({});
   const [paying, setPaying] = useState<string | null>(null);
   const origin = getAppUrl();
   const customerLink = (r: Reseller) => `${origin}/r/${tenantSlug}?v=${r.code}`;
@@ -65,22 +65,26 @@ export function ResellersCard({ tenantId, tenantSlug, currency = 'USD' }: { tena
     const rows = (data as Reseller[]) || [];
     setList(rows);
     if (!rows.length) return;
-    const { data: res } = await supabase.from('reservations').select('reseller_id, total_amount, created_at, booking_status')
+    const { data: res } = await supabase.from('reservations').select('reseller_id, total_amount, created_at, booking_status, reseller_payout_id')
       .eq('tenant_id', tenantId).not('reseller_id', 'is', null);
     const now0 = monthStart(0).getTime(); const prev0 = monthStart(-1).getTime();
-    const agg: Record<string, { now: Sales; prev: Sales; ever: number }> = {};
-    for (const r of (res || []) as { reseller_id: string; total_amount: number | string; created_at: string; booking_status: string }[]) {
-      const a = agg[r.reseller_id] ||= { now: { count: 0, total: 0 }, prev: { count: 0, total: 0 }, ever: 0 };
+    const agg: Record<string, { now: Sales; prev: Sales; ever: number; unpaid: Sales }> = {};
+    for (const r of (res || []) as { reseller_id: string; total_amount: number | string; created_at: string; booking_status: string; reseller_payout_id: string | null }[]) {
+      const a = agg[r.reseller_id] ||= { now: { count: 0, total: 0 }, prev: { count: 0, total: 0 }, ever: 0, unpaid: { count: 0, total: 0 } };
       a.ever++;
       if (!['confirmed', 'completed'].includes(r.booking_status)) continue;
+      // Commission still owed: confirmed sales not covered by any payout yet (any month)
+      if (!r.reseller_payout_id) { a.unpaid.count++; a.unpaid.total += Number(r.total_amount) || 0; }
       const t = new Date(r.created_at).getTime();
       const bucket = t >= now0 ? a.now : t >= prev0 ? a.prev : null;
       if (bucket) { bucket.count++; bucket.total += Number(r.total_amount) || 0; }
     }
     setSales(agg);
-    const { data: pays } = await supabase.from('reseller_payouts').select('reseller_id, period_month')
-      .eq('tenant_id', tenantId).gte('period_month', `${monthKey(-1)}-01`);
-    setPaid(Object.fromEntries(((pays || []) as { reseller_id: string; period_month: string }[]).map(p => [`${p.reseller_id}:${p.period_month.slice(0, 7)}`, true])));
+    const { data: pays } = await supabase.from('reseller_payouts').select('reseller_id, amount, paid_at')
+      .eq('tenant_id', tenantId).gte('paid_at', monthStart(0).toISOString());
+    const pn: Record<string, number> = {};
+    for (const p of (pays || []) as { reseller_id: string; amount: number | string }[]) pn[p.reseller_id] = (pn[p.reseller_id] || 0) + (Number(p.amount) || 0);
+    setPaidNow(pn);
   }, [tenantId]);
 
   useEffect(() => { load(); }, [load]);
@@ -159,12 +163,12 @@ export function ResellersCard({ tenantId, tenantSlug, currency = 'USD' }: { tena
     setEditing(null); load();
   };
 
-  const markPaid = async (r: Reseller, month: string) => {
+  const markPaid = async (r: Reseller) => {
     if (!(await appConfirm(D('Mark this commission as paid? It is also recorded as an expense in the boat finances.'), { confirmLabel: D('Mark as paid') }))) return;
-    setPaying(`${r.id}:${month}`);
+    setPaying(r.id);
     const resp = await authFetch('/api/resellers/payout', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tenant_id: tenantId, reseller_id: r.id, month }),
+      body: JSON.stringify({ tenant_id: tenantId, reseller_id: r.id }),
     });
     const out = await resp.json().catch(() => ({}));
     setPaying(null);
@@ -237,21 +241,25 @@ export function ResellersCard({ tenantId, tenantSlug, currency = 'USD' }: { tena
                   </div>
                 </div>
 
-                {([[-1, s?.prev], [0, s?.now]] as const).map(([off, b]) => {
-                  const m = monthKey(off); const owed = (b?.total || 0) * pct / 100;
-                  if (!b?.count || owed <= 0) return null;
-                  const isPaid = paid[`${r.id}:${m}`];
+                {(() => {
+                  const owed = Math.round((s?.unpaid.total || 0) * pct) / 100;
+                  const paidThisMonth = paidNow[r.id] || 0;
+                  if (owed <= 0 && paidThisMonth <= 0) return null;
                   return (
-                    <div key={m} className="mx-5 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-sm">
-                      <span className="text-foreground">{off === 0 ? D('This month') : D('Last month')} · {D('commission')} <strong>{money(owed)}</strong></span>
-                      {isPaid ? <span className="flex items-center gap-1 text-xs font-semibold text-emerald-600"><Check className="h-3.5 w-3.5" />{D('Paid')}</span> : (
-                        <button type="button" className={BTN} disabled={paying === `${r.id}:${m}`} onClick={() => markPaid(r, m)}>
-                          {paying === `${r.id}:${m}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{D('Mark as paid')}
-                        </button>
+                    <div className="mx-5 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-sm">
+                      {owed > 0 ? (
+                        <>
+                          <span className="text-foreground">{D('Commission to pay')} <strong>{money(owed)}</strong> · {s?.unpaid.count} {s?.unpaid.count === 1 ? D('booking') : D('bookings')}</span>
+                          <button type="button" className={BTN} disabled={paying === r.id} onClick={() => markPaid(r)}>
+                            {paying === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{D('Mark as paid')}
+                          </button>
+                        </>
+                      ) : (
+                        <span className="flex items-center gap-1 text-xs font-semibold text-emerald-600"><Check className="h-3.5 w-3.5" />{D('All paid')} · {D('this month')} {money(paidThisMonth)}</span>
                       )}
                     </div>
                   );
-                })}
+                })()}
 
                 {r.is_active ? (
                   <div className="space-y-3 border-t border-border p-5">
