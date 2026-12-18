@@ -359,6 +359,7 @@ const ES: Record<string, string> = {
   "OK": "Aceptar",
   "Confirm": "Confirmar",
   "Delete pricing option": "¿Eliminar la opción de precio",
+  "Reason (optional). The guest gets a cancellation email with your refund conditions. If they paid, refund it in your Stripe.": "Motivo (opcional). El cliente recibirá un correo de cancelación con tus condiciones de reembolso. Si pagó, el reembolso se hace en tu Stripe.",
 };
 
 export function dashboardLang(): 'en' | 'es' {

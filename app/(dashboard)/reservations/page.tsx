@@ -11,6 +11,7 @@ import {
 import { useAuth } from '@/lib/auth';
 import { fetchReservationsByTenant, cancelReservation } from '@/lib/services/reservation-service';
 import { appAlert, appPrompt } from '@/components/ui/app-dialog';
+import { authFetch } from '@/lib/auth-fetch';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import {
@@ -161,13 +162,17 @@ export default function ReservationsPage() {
   }
 
   async function cancelBooking(r: NormalizedReservation) {
-    const reason = await appPrompt(`${r.client_name}${r.booking_reference ? ` (${r.booking_reference})` : ''}\n${D('Reason (optional). If the guest paid, refund it in your Stripe.')}`,
+    const reason = await appPrompt(`${r.client_name}${r.booking_reference ? ` (${r.booking_reference})` : ''}\n${D('Reason (optional). The guest gets a cancellation email with your refund conditions. If they paid, refund it in your Stripe.')}`,
       { title: D('Cancel this booking?'), confirmLabel: D('Cancel booking'), cancelLabel: D('Back'), danger: true, placeholder: D('Reason (optional)') });
     if (reason === null) return;
     setActionLoading(r.id);
     const result = await cancelReservation(r.id, reason.trim() || null, user?.id || null, 'Operator');
     if (result.success) {
       setReservations(prev => prev.map(x => x.id === r.id ? { ...x, booking_status: 'cancelled' as BookingStatus } : x));
+      // Tell the guest (with the boat's refund conditions). Best effort.
+      authFetch('/api/reservations/cancelled-email', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reservation_id: r.id }),
+      }).catch(() => {});
     } else {
       appAlert(`${D('Could not cancel the booking.')} ${result.error || ''}`);
     }
