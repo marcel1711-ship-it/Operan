@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import {
   CalendarDays, Search, Loader2, Filter, Users,
   Phone, Mail, Anchor, DollarSign,
-  ChevronLeft, ChevronRight, Check, X, Clock, Globe, Trash2,
+  ChevronLeft, ChevronRight, Check, X, Clock, Globe, Trash2, AlertTriangle,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { fetchReservationsByTenant, cancelReservation } from '@/lib/services/reservation-service';
@@ -25,6 +25,10 @@ import type { BookingStatus } from '@/lib/types';
 import type { NormalizedReservation } from '@/lib/reservation-utils';
 
 type ViewMode = 'list' | 'calendar' | 'departures';
+const REFUND_LABEL: Record<string, string> = { refunded: 'Refunded', partially_refunded: 'Partly refunded', retained: 'No refund' };
+const isRefundPending = (r: { booking_status: string; amount_paid: number; payment_status: string }) =>
+  r.booking_status === 'cancelled' && Number(r.amount_paid) > 0 && !REFUND_LABEL[r.payment_status];
+
 const SOURCE_LABEL: Record<string, string> = {
   public_booking: 'Online booking', online_booking: 'Online booking', public_request: 'Online request', manual: 'Manual', imported_ghl: 'Imported', timetree: 'External calendar',
 };
@@ -161,6 +165,24 @@ export default function ReservationsPage() {
     setDeleteConfirm(null);
   }
 
+  // Refund follow-up for cancelled bookings that were paid (the refund itself is done in Stripe).
+  const [refundFor, setRefundFor] = useState<NormalizedReservation | null>(null);
+  const [refundPartial, setRefundPartial] = useState('');
+  async function saveRefund(r: NormalizedReservation, kind: 'refunded' | 'partially_refunded' | 'retained') {
+    let patch: Record<string, unknown> = { payment_status: kind, updated_at: new Date().toISOString() };
+    if (kind === 'partially_refunded') {
+      const amt = Number(refundPartial);
+      if (!Number.isFinite(amt) || amt <= 0 || amt >= Number(r.amount_paid)) { appAlert(D('Enter the refunded amount (less than what was paid).')); return; }
+      patch = { ...patch, amount_paid: Math.round((Number(r.amount_paid) - amt) * 100) / 100 };
+    }
+    setActionLoading(r.id);
+    const { error } = await supabase.from('reservations').update(patch).eq('id', r.id).eq('tenant_id', tenant!.id);
+    setActionLoading(null);
+    if (error) { appAlert(`${D('Could not save.')} ${error.message}`); return; }
+    setReservations(prev => prev.map(x => x.id === r.id ? { ...x, ...(patch as Partial<NormalizedReservation>) } : x));
+    setRefundFor(null); setRefundPartial('');
+  }
+
   async function cancelBooking(r: NormalizedReservation) {
     const reason = await appPrompt(`${r.client_name}${r.booking_reference ? ` (${r.booking_reference})` : ''}\n${D('Reason (optional). The guest gets a cancellation email with your refund conditions. If they paid, refund it in your Stripe.')}`,
       { title: D('Cancel this booking?'), confirmLabel: D('Cancel booking'), cancelLabel: D('Back'), danger: true, placeholder: D('Reason (optional)') });
@@ -272,6 +294,16 @@ export default function ReservationsPage() {
                 </div>
               </div>
             ) : (
+              <>
+              {(() => {
+                const pending = reservations.filter(isRefundPending);
+                return pending.length > 0 ? (
+                  <div className="mb-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    {pending.length === 1 ? D('1 cancelled booking was paid: decide the refund.') : `${pending.length} ${D('cancelled bookings were paid: decide the refunds.')}`}
+                  </div>
+                ) : null;
+              })()}
               <div className="overflow-x-auto rounded-[18px] border border-border shadow-sm">
                 <table className="w-full text-sm">
                   <thead>
@@ -371,6 +403,15 @@ export default function ReservationsPage() {
                                   {actionLoading === r.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />} {D('Cancel booking')}
                                 </Button>
                               )}
+                              {isRefundPending(r) && (
+                                <Button size="sm" variant="outline" onClick={() => { setRefundPartial(''); setRefundFor(r); }}
+                                  className="border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-800 hover:bg-amber-100">
+                                  <AlertTriangle className="h-3 w-3" /> {D('Refund pending')}
+                                </Button>
+                              )}
+                              {r.booking_status === 'cancelled' && REFUND_LABEL[r.payment_status] && (
+                                <span className="text-[10px] font-semibold text-muted-foreground mr-1">{D(REFUND_LABEL[r.payment_status])}</span>
+                              )}
                               {deleteConfirm === r.id ? (
                                 <div className="flex items-center gap-1">
                                   <Button size="sm" variant="outline" onClick={() => deleteReservation(r.id)} disabled={actionLoading === r.id}
@@ -396,6 +437,7 @@ export default function ReservationsPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
 
             {totalPages > 1 && (
@@ -405,6 +447,31 @@ export default function ReservationsPage() {
                 <Button variant="outline" size="sm" onClick={() => setPage(Math.min(totalPages - 1, page + 1))} disabled={page >= totalPages - 1} className="border-border bg-[var(--card-bg)]"><ChevronRight className="h-4 w-4" /></Button>
               </div>
             )}
+          </div>
+        )}
+
+        {refundFor && (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 p-4" onClick={() => setRefundFor(null)}>
+            <div className="w-full max-w-md rounded-2xl bg-card p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+              <p className="text-base font-semibold text-foreground">{D('Refund for this cancelled booking')}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{refundFor.client_name}{refundFor.booking_reference ? ` · ${refundFor.booking_reference}` : ''} · {D('Paid')} {formatCurrency(refundFor.amount_paid, refundFor.currency)}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{D('Do the refund in your Stripe, then record here what you did. The boat finances in Nautium update automatically.')}</p>
+              <div className="mt-5 space-y-2">
+                <button type="button" disabled={actionLoading === refundFor.id} onClick={() => saveRefund(refundFor, 'refunded')}
+                  className="w-full rounded-xl border border-border px-4 py-3 text-left text-sm font-semibold text-foreground hover:bg-muted">{D('Refunded in full')}</button>
+                <div className="flex gap-2">
+                  <input type="number" min={0} value={refundPartial} onChange={e => setRefundPartial(e.target.value)} placeholder={D('Amount refunded')}
+                    className="min-w-0 flex-1 rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground" />
+                  <button type="button" disabled={actionLoading === refundFor.id} onClick={() => saveRefund(refundFor, 'partially_refunded')}
+                    className="rounded-xl border border-border px-4 py-3 text-sm font-semibold text-foreground hover:bg-muted">{D('Partly refunded')}</button>
+                </div>
+                <button type="button" disabled={actionLoading === refundFor.id} onClick={() => saveRefund(refundFor, 'retained')}
+                  className="w-full rounded-xl border border-border px-4 py-3 text-left text-sm font-semibold text-foreground hover:bg-muted">{D('No refund (per the cancellation policy)')}</button>
+              </div>
+              <div className="mt-4 flex justify-end">
+                <button type="button" onClick={() => setRefundFor(null)} className="rounded-xl px-4 py-2 text-sm font-semibold text-muted-foreground hover:bg-muted">{D('Decide later')}</button>
+              </div>
+            </div>
           </div>
         )}
 

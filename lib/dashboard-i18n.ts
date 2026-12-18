@@ -360,6 +360,20 @@ const ES: Record<string, string> = {
   "Confirm": "Confirmar",
   "Delete pricing option": "¿Eliminar la opción de precio",
   "Reason (optional). The guest gets a cancellation email with your refund conditions. If they paid, refund it in your Stripe.": "Motivo (opcional). El cliente recibirá un correo de cancelación con tus condiciones de reembolso. Si pagó, el reembolso se hace en tu Stripe.",
+  "Refunded": "Reembolsada",
+  "Partly refunded": "Reembolso parcial",
+  "No refund": "Sin reembolso",
+  "Refund pending": "Reembolso pendiente",
+  "1 cancelled booking was paid: decide the refund.": "1 reserva cancelada estaba pagada: decide el reembolso.",
+  "cancelled bookings were paid: decide the refunds.": "reservas canceladas estaban pagadas: decide los reembolsos.",
+  "Refund for this cancelled booking": "Reembolso de esta reserva cancelada",
+  "Do the refund in your Stripe, then record here what you did. The boat finances in Nautium update automatically.": "Haz el reembolso en tu Stripe y luego marca aquí lo que hiciste. Las finanzas del barco en Nautium se actualizan solas.",
+  "Refunded in full": "Reembolsada completa",
+  "Amount refunded": "Monto reembolsado",
+  "No refund (per the cancellation policy)": "Sin reembolso (según la política de cancelación)",
+  "Decide later": "Decidir después",
+  "Enter the refunded amount (less than what was paid).": "Escribe el monto reembolsado (menor que lo pagado).",
+  "Could not save.": "No se pudo guardar.",
 };
 
 export function dashboardLang(): 'en' | 'es' {
