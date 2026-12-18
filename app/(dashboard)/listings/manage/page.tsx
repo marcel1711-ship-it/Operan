@@ -23,7 +23,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
-import { cn, buildListingUrl, buildBookingUrl, buildEmbedBookingUrl } from '@/lib/utils';
+import { cn, getAppUrl, buildListingUrl, buildBookingUrl, buildEmbedBookingUrl } from '@/lib/utils';
 import { EmbedLinksSection } from '@/components/listings/embed-links-section';
 import { getPlanConfig } from '@/lib/plans';
 
@@ -533,7 +533,7 @@ export default function ListingsPage() {
           </div>
           <div className="flex items-center gap-2">
             {tenant && (
-              <a href={`/r/${tenant.slug}`} target="_blank" rel="noopener noreferrer"
+              <a href={`${getAppUrl()}/r/${tenant.slug}`} target="_blank" rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-[var(--card-bg)] px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary">
                 <ExternalLink className="h-4 w-4" /> {D("View Public Page")}
               </a>

@@ -10,7 +10,16 @@ export function cn(...inputs: ClassValue[]) {
  * Uses NEXT_PUBLIC_APP_URL in production/staging.
  * Falls back to window.location.origin on the client, or http://localhost:3000 on the server.
  */
+// Inside Nautium (shell), public links use Nautium's own booking domain.
+export const NAUTIUM_BOOKING_URL = 'https://book.nautium.app';
+function inNautiumShell(): boolean {
+  if (typeof window === 'undefined' || window.self === window.top) return false;
+  try { return window.sessionStorage.getItem('operan_shell') === 'nautium' || new URLSearchParams(window.location.search).get('shell') === 'nautium'; } catch { return false; }
+}
+
 export function getAppUrl(): string {
+  if (inNautiumShell()) return NAUTIUM_BOOKING_URL;
+  if (typeof window !== 'undefined' && window.location.hostname === 'book.nautium.app') return NAUTIUM_BOOKING_URL;
   if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '');
   if (typeof window !== 'undefined') return window.location.origin;
   return 'http://localhost:3000';
