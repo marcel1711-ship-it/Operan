@@ -9,7 +9,7 @@ import {
   ChevronLeft, ChevronRight, Check, X, Clock, Globe, Trash2,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
-import { fetchReservationsByTenant } from '@/lib/services/reservation-service';
+import { fetchReservationsByTenant, cancelReservation } from '@/lib/services/reservation-service';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import {
@@ -152,9 +152,24 @@ export default function ReservationsPage() {
     if (!error && (data as { success?: boolean })?.success) {
       setReservations(prev => prev.filter(r => r.id !== reservationId));
       setTotal(prev => prev - 1);
+    } else {
+      window.alert(D('Could not delete the booking.'));
     }
     setActionLoading(null);
     setDeleteConfirm(null);
+  }
+
+  async function cancelBooking(r: NormalizedReservation) {
+    const reason = window.prompt(`${D('Cancel this booking?')} ${r.client_name}${r.booking_reference ? ` (${r.booking_reference})` : ''}\n${D('Reason (optional). If the guest paid, refund it in your Stripe.')}`, '');
+    if (reason === null) return;
+    setActionLoading(r.id);
+    const result = await cancelReservation(r.id, reason.trim() || null, user?.id || null, 'Operator');
+    if (result.success) {
+      setReservations(prev => prev.map(x => x.id === r.id ? { ...x, booking_status: 'cancelled' as BookingStatus } : x));
+    } else {
+      window.alert(`${D('Could not cancel the booking.')} ${result.error || ''}`);
+    }
+    setActionLoading(null);
   }
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
@@ -342,6 +357,12 @@ export default function ReservationsPage() {
                               )}
                               {(r.booking_status === 'confirmed' || r.booking_status === 'completed') && r.payment_status && r.payment_status !== 'unpaid' && (
                                 <span className="text-[10px] text-[#86EFAC]">{r.payment_status.replace(/_/g, ' ')}</span>
+                              )}
+                              {['confirmed', 'awaiting_payment'].includes(r.booking_status) && deleteConfirm !== r.id && (
+                                <Button size="sm" variant="outline" onClick={() => cancelBooking(r)} disabled={actionLoading === r.id}
+                                  className="border-border px-2 py-1 text-xs">
+                                  {actionLoading === r.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />} {D('Cancel booking')}
+                                </Button>
                               )}
                               {deleteConfirm === r.id ? (
                                 <div className="flex items-center gap-1">

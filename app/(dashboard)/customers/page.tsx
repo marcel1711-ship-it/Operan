@@ -5,8 +5,9 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Loader2, Users, Search, Phone, Mail, Building2,
-  Plus, ArrowUpDown, ChevronLeft, ChevronRight,
+  Plus, ArrowUpDown, ChevronLeft, ChevronRight, Trash2,
 } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { fetchCustomersByTenant } from '@/lib/services/customer-service';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,21 @@ export default function CustomersPage() {
     }, 300);
     return () => clearTimeout(timer);
   }, [search]);
+
+  async function deleteCustomer(id: string, name: string) {
+    if (!tenant) return;
+    if (!window.confirm(`${D('Delete this customer?')} ${name}\n${D('This cannot be undone.')}`)) return;
+    const { data, error } = await supabase.rpc('delete_customer', { p_customer_id: id, p_tenant_id: tenant.id });
+    const out = data as { success?: boolean; error?: string } | null;
+    if (error || !out?.success) {
+      window.alert(out?.error === 'has_active_bookings'
+        ? D('This customer has active bookings. Cancel or delete them first.')
+        : D('Could not delete the customer.'));
+      return;
+    }
+    setCustomers(prev => prev.filter(x => x.id !== id));
+    setTotal(prev => prev - 1);
+  }
 
   const load = useCallback(async (tenantId: string) => {
     setLoading(true);
@@ -164,6 +180,7 @@ export default function CustomersPage() {
                       {D("Added")} <ArrowUpDown className="h-3 w-3" />
                     </button>
                   </th>
+                  <th className="px-2 py-3 w-10" />
                 </tr>
               </thead>
               <tbody>
@@ -212,6 +229,12 @@ export default function CustomersPage() {
                     </td>
                     <td className="px-4 py-3 text-right text-xs text-muted-foreground">
                       {formatDate(c.created_at)}
+                    </td>
+                    <td className="px-2 py-3 text-right">
+                      <button type="button" onClick={() => deleteCustomer(c.id, c.full_name)} title={D('Delete')}
+                        className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-[#FB7185]">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </td>
                   </tr>
                 ))}

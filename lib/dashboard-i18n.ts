@@ -345,6 +345,15 @@ const ES: Record<string, string> = {
   "Online booking": "Reserva online",
   "Online request": "Solicitud online",
   "External calendar": "Calendario externo",
+  "Delete this customer?": "¿Eliminar este cliente?",
+  "This cannot be undone.": "No se puede deshacer.",
+  "This customer has active bookings. Cancel or delete them first.": "Este cliente tiene reservas activas. Cancélalas o elimínalas primero.",
+  "Could not delete the customer.": "No se pudo eliminar el cliente.",
+  "Could not delete the booking.": "No se pudo eliminar la reserva.",
+  "Cancel this booking?": "¿Cancelar esta reserva?",
+  "Reason (optional). If the guest paid, refund it in your Stripe.": "Motivo (opcional). Si el cliente pagó, el reembolso se hace en tu Stripe.",
+  "Could not cancel the booking.": "No se pudo cancelar la reserva.",
+  "Cancel booking": "Cancelar reserva",
 };
 
 export function dashboardLang(): 'en' | 'es' {
