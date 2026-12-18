@@ -354,6 +354,11 @@ const ES: Record<string, string> = {
   "Reason (optional). If the guest paid, refund it in your Stripe.": "Motivo (opcional). Si el cliente pagó, el reembolso se hace en tu Stripe.",
   "Could not cancel the booking.": "No se pudo cancelar la reserva.",
   "Cancel booking": "Cancelar reserva",
+  "Back": "Volver",
+  "Reason (optional)": "Motivo (opcional)",
+  "OK": "Aceptar",
+  "Confirm": "Confirmar",
+  "Delete pricing option": "¿Eliminar la opción de precio",
 };
 
 export function dashboardLang(): 'en' | 'es' {

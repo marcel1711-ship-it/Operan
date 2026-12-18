@@ -1,4 +1,5 @@
 import './globals.css';
+import { AppDialogHost } from '@/components/ui/app-dialog';
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { AuthProvider } from '@/lib/auth';
@@ -83,6 +84,7 @@ export default function RootLayout({
       </head>
       <body className={`${jakarta.className} min-h-screen`}>
         <AuthProvider>{children}</AuthProvider>
+        <AppDialogHost />
       </body>
     </html>
   );

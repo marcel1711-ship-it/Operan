@@ -5,6 +5,7 @@
 // separate window; when it finishes, /stripe-connected tells this card to refresh.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { appConfirm } from '@/components/ui/app-dialog';
 import { CreditCard, Loader2, CheckCircle2, AlertTriangle, ExternalLink } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
@@ -96,7 +97,7 @@ export function StripePaymentsCard({ tenantId }: { tenantId: string }) {
   }
 
   async function disconnect() {
-    if (!window.confirm(D('Disconnect Stripe? Online payments will stop until you connect again.'))) return;
+    if (!(await appConfirm(D('Disconnect Stripe? Online payments will stop until you connect again.'), { confirmLabel: D('Disconnect'), danger: true }))) return;
     setBusy(true);
     await callOnboarding({ tenant_id: tenantId, action: 'disconnect' });
     setBusy(false);

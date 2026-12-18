@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { fetchReservationsByTenant, cancelReservation } from '@/lib/services/reservation-service';
+import { appAlert, appPrompt } from '@/components/ui/app-dialog';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,7 +25,7 @@ import type { NormalizedReservation } from '@/lib/reservation-utils';
 
 type ViewMode = 'list' | 'calendar' | 'departures';
 const SOURCE_LABEL: Record<string, string> = {
-  public_booking: 'Online booking', public_request: 'Online request', manual: 'Manual', imported_ghl: 'Imported', timetree: 'External calendar',
+  public_booking: 'Online booking', online_booking: 'Online booking', public_request: 'Online request', manual: 'Manual', imported_ghl: 'Imported', timetree: 'External calendar',
 };
 
 type SourceFilter = 'all' | 'public_booking' | 'public_request' | 'manual' | 'imported_ghl' | 'timetree';
@@ -153,21 +154,22 @@ export default function ReservationsPage() {
       setReservations(prev => prev.filter(r => r.id !== reservationId));
       setTotal(prev => prev - 1);
     } else {
-      window.alert(D('Could not delete the booking.'));
+      appAlert(D('Could not delete the booking.'));
     }
     setActionLoading(null);
     setDeleteConfirm(null);
   }
 
   async function cancelBooking(r: NormalizedReservation) {
-    const reason = window.prompt(`${D('Cancel this booking?')} ${r.client_name}${r.booking_reference ? ` (${r.booking_reference})` : ''}\n${D('Reason (optional). If the guest paid, refund it in your Stripe.')}`, '');
+    const reason = await appPrompt(`${r.client_name}${r.booking_reference ? ` (${r.booking_reference})` : ''}\n${D('Reason (optional). If the guest paid, refund it in your Stripe.')}`,
+      { title: D('Cancel this booking?'), confirmLabel: D('Cancel booking'), cancelLabel: D('Back'), danger: true, placeholder: D('Reason (optional)') });
     if (reason === null) return;
     setActionLoading(r.id);
     const result = await cancelReservation(r.id, reason.trim() || null, user?.id || null, 'Operator');
     if (result.success) {
       setReservations(prev => prev.map(x => x.id === r.id ? { ...x, booking_status: 'cancelled' as BookingStatus } : x));
     } else {
-      window.alert(`${D('Could not cancel the booking.')} ${result.error || ''}`);
+      appAlert(`${D('Could not cancel the booking.')} ${result.error || ''}`);
     }
     setActionLoading(null);
   }
