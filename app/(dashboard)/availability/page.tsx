@@ -11,7 +11,7 @@ import { useAuth } from '@/lib/auth';
 import { D, dashboardLang } from '@/lib/dashboard-i18n';
 import { getAppUrl } from '@/lib/utils';
 
-type Listing = { id: string; name: string; slug: string; capacity: number | null };
+type Listing = { id: string; name: string; slug: string; capacity: number | null; photos: string[] | null };
 type Option = { id: string; listing_id: string; name: string };
 
 function ymd(d: Date) {
@@ -40,7 +40,7 @@ export default function AvailabilityPage() {
   useEffect(() => {
     if (!tenant?.id) return;
     (async () => {
-      const { data: l } = await supabase.from('listings').select('id, name, slug, capacity')
+      const { data: l } = await supabase.from('listings').select('id, name, slug, capacity, photos')
         .eq('tenant_id', tenant.id).eq('is_active', true).order('sort_order').order('created_at', { ascending: false });
       const ls = (l as Listing[]) || [];
       if (ls.length) {
@@ -108,10 +108,14 @@ export default function AvailabilityPage() {
             return (
               <div key={l.id} className="rounded-2xl border border-border bg-card p-5">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Ship className="h-4 w-4 text-[var(--brand-primary)]" />
-                    <p className="text-base font-semibold text-foreground">{l.name}</p>
-                    {l.capacity ? <span className="text-xs text-muted-foreground">· {D('Up to')} {l.capacity}</span> : null}
+                  <div className="flex min-w-0 items-center gap-3">
+                    {l.photos?.[0]
+                      ? <img src={l.photos[0]} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />
+                      : <div className="flex h-14 w-20 shrink-0 items-center justify-center rounded-xl bg-muted"><Ship className="h-5 w-5 text-[var(--brand-primary)]" /></div>}
+                    <div className="min-w-0">
+                      <p className="truncate text-base font-semibold text-foreground">{l.name}</p>
+                      {l.capacity ? <p className="text-xs text-muted-foreground">{D('Up to')} {l.capacity}</p> : null}
+                    </div>
                   </div>
                   {!loadingDay && !any && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{D('Fully booked')}</span>}
                 </div>
