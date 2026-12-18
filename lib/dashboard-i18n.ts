@@ -384,6 +384,13 @@ const ES: Record<string, string> = {
   "Block anyway": "Bloquear igualmente",
   "Block": "Bloqueo",
   "Booking": "Reserva",
+  "Availability": "Disponibilidad",
+  "Free start times per boat and package. Share the link so the customer books and pays.": "Horarios libres por barco y paquete. Comparte el enlace para que el cliente reserve y pague.",
+  "No active boats.": "No hay barcos activos.",
+  "Up to": "Hasta",
+  "Fully booked": "Completo",
+  "Copy booking link": "Copiar enlace de reserva",
+  "Open booking page": "Abrir página de reserva",
 };
 
 export function dashboardLang(): 'en' | 'es' {
