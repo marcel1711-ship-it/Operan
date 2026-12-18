@@ -342,6 +342,9 @@ const ES: Record<string, string> = {
   "Delete this reseller? This cannot be undone.": "¿Eliminar este revendedor? No se puede deshacer.",
   "This reseller already has bookings, so it cannot be deleted. Deactivate it instead.": "Este revendedor ya tiene reservas, así que no se puede eliminar. Desactívalo en su lugar.",
   "Customers scan it to book and pay. The booking is credited to this reseller.": "Los clientes lo escanean para reservar y pagar. La reserva se asigna a este revendedor.",
+  "Online booking": "Reserva online",
+  "Online request": "Solicitud online",
+  "External calendar": "Calendario externo",
 };
 
 export function dashboardLang(): 'en' | 'es' {

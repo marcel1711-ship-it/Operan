@@ -23,6 +23,10 @@ import type { BookingStatus } from '@/lib/types';
 import type { NormalizedReservation } from '@/lib/reservation-utils';
 
 type ViewMode = 'list' | 'calendar' | 'departures';
+const SOURCE_LABEL: Record<string, string> = {
+  public_booking: 'Online booking', public_request: 'Online request', manual: 'Manual', imported_ghl: 'Imported', timetree: 'External calendar',
+};
+
 type SourceFilter = 'all' | 'public_booking' | 'public_request' | 'manual' | 'imported_ghl' | 'timetree';
 
 const PAGE_SIZE = 50;
@@ -282,6 +286,11 @@ export default function ReservationsPage() {
                               {isTimeTree && <span className="inline-flex items-center gap-0.5 rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] font-semibold text-purple-700">{D("External")}</span>}
                             </div>
                             {r.client_email && <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1"><Mail className="h-3 w-3" />{r.client_email}</p>}
+                            <p className="mt-1">
+                              {r.reseller?.name
+                                ? <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">{D('Sold by')} {r.reseller.name}</span>
+                                : <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">{D(SOURCE_LABEL[r.source] || 'Other')}</span>}
+                            </p>
                           </td>
                           <td className="px-4 py-3 hidden md:table-cell">
                             <span className="flex items-center gap-1.5 text-muted-foreground"><Anchor className="h-3.5 w-3.5" />{vessel || '—'}</span>

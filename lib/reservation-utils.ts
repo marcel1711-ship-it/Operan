@@ -51,6 +51,7 @@ export type NormalizedReservation = {
   vessel: string | null;
   customer?: unknown;
   listing?: unknown;
+  reseller?: { name?: string } | null;
 };
 
 export function normalizeReservation(r: Reservation): NormalizedReservation {
@@ -88,6 +89,7 @@ export function normalizeReservation(r: Reservation): NormalizedReservation {
     vessel: r.vessel || r.title || null,
     customer: (r as Record<string, unknown>).customer,
     listing: (r as Record<string, unknown>).listing,
+    reseller: (r as Record<string, unknown>).reseller as { name?: string } | null,
   };
 }
 
