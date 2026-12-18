@@ -209,6 +209,22 @@ function timeAgo(iso: string): string {
   return `${days}d ago`;
 }
 
+// "2026-12-20T09:00" typed for the boat's timezone → UTC ISO (not the viewer's or the server's timezone).
+function tzOffsetMs(ts: number, tz: string): number {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ts));
+  const g = (k: string) => Number(p.find(x => x.type === k)?.value);
+  return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'), g('second')) - ts;
+}
+function localToUtcIso(local: string, tz: string): string {
+  const [d, t = '00:00'] = local.split('T');
+  const [y, m, da] = d.split('-').map(Number);
+  const [h, mi] = t.split(':').map(Number);
+  const guess = Date.UTC(y, m - 1, da, h, mi);
+  const first = guess - tzOffsetMs(guess, tz);
+  return new Date(guess - tzOffsetMs(first, tz)).toISOString();
+}
+const fmtInTz = (iso: string, tz: string) => new Date(iso).toLocaleString('en-US', { timeZone: tz, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
 export default function ListingsPage() {
   const { tenant } = useAuth();
   const [listings, setListings] = useState<Listing[]>([]);
@@ -428,9 +444,27 @@ export default function ListingsPage() {
   async function addBlock() {
     if (!editing || !tenant?.id || !newBlock.start_at || !newBlock.end_at) return;
     if (new Date(newBlock.start_at) >= new Date(newBlock.end_at)) { setError('Block start must be before end'); return; }
+    const tz = form.timezone || editing.timezone || 'UTC';
+    const startIso = localToUtcIso(newBlock.start_at, tz);
+    const endIso = localToUtcIso(newBlock.end_at, tz);
+    // Warn if a booking (or another block) already uses that time.
+    const { data: clash } = await supabase.from('reservations')
+      .select('client_name, booking_reference, start_at, end_at')
+      .eq('listing_id', editing.id).not('booking_status', 'in', '("cancelled","expired","no_show")')
+      .lt('start_at', endIso).gt('end_at', startIso).limit(5);
+    const overlapBlocks = blocks.filter(b => b.start_at < endIso && b.end_at > startIso);
+    if ((clash && clash.length) || overlapBlocks.length) {
+      const lines = [
+        ...(clash || []).map(c => `• ${c.client_name || D('Booking')}${c.booking_reference ? ` (${c.booking_reference})` : ''} · ${fmtInTz(c.start_at, tz)} – ${fmtInTz(c.end_at, tz)}`),
+        ...overlapBlocks.map(b => `• ${D('Block')}: ${b.reason || b.block_type} · ${fmtInTz(b.start_at, tz)} – ${fmtInTz(b.end_at, tz)}`),
+      ];
+      const ok = await appConfirm(`${lines.join('\n')}\n${D('The booking stays as it is. Block the time anyway?')}`,
+        { title: D('This time is already taken'), confirmLabel: D('Block anyway'), cancelLabel: D('Back'), danger: true });
+      if (!ok) return;
+    }
     const { data, error } = await supabase.from('listing_blocks').insert({
       listing_id: editing.id,
-      start_at: newBlock.start_at, end_at: newBlock.end_at,
+      start_at: startIso, end_at: endIso,
       block_type: newBlock.block_type, reason: newBlock.reason || null, notes: newBlock.notes || null,
     }).select().single();
     if (error) { setError(error.message); return; }
@@ -1222,7 +1256,7 @@ export default function ListingsPage() {
                       <div key={b.id} className="flex items-center justify-between rounded-lg border border-border bg-card p-3">
                         <div className="text-xs">
                           <span className="font-medium text-foreground">{b.block_type.replace(/_/g, ' ')}</span>
-                          <span className="text-muted-foreground ml-2">{new Date(b.start_at).toLocaleString()} — {new Date(b.end_at).toLocaleString()}</span>
+                          <span className="text-muted-foreground ml-2">{fmtInTz(b.start_at, form.timezone || 'UTC')} — {fmtInTz(b.end_at, form.timezone || 'UTC')}</span>
                           {b.reason && <span className="text-muted-foreground ml-2">({b.reason})</span>}
                         </div>
                         {b.external_source === 'nautium' ? (
