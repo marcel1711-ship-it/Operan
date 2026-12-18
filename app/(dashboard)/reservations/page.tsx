@@ -128,15 +128,15 @@ export default function ReservationsPage() {
     if (!tenant?.id || view !== 'calendar') return;
     supabase
       .from('listing_blocks')
-      .select('id, start_at, end_at, reason, listings!inner(name, timezone, tenant_id)')
+      .select('id, start_at, end_at, reason, external_source, listings!inner(name, timezone, tenant_id)')
       .eq('listings.tenant_id', tenant.id)
       .then(({ data }) => {
         setNautiumBlocks(((data || []) as unknown as {
-          id: string; start_at: string; end_at: string; reason: string | null;
+          id: string; start_at: string; end_at: string; reason: string | null; external_source: string | null;
           listings: { name: string | null; timezone: string | null } | { name: string | null; timezone: string | null }[];
         }[]).map((b) => {
           const l = Array.isArray(b.listings) ? b.listings[0] : b.listings;
-          return { id: b.id, start_at: b.start_at, end_at: b.end_at, reason: b.reason, listing_name: l?.name ?? null, timezone: l?.timezone ?? null };
+          return { id: b.id, start_at: b.start_at, end_at: b.end_at, reason: b.reason, listing_name: l?.name ?? null, timezone: l?.timezone ?? null, from_nautium: b.external_source === 'nautium' };
         }));
       });
   }, [tenant?.id, view]);
