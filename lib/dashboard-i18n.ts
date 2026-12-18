@@ -379,6 +379,11 @@ const ES: Record<string, string> = {
   "bookings": "reservas",
   "All paid": "Todo pagado",
   "this month": "este mes",
+  "This time is already taken": "Ese horario ya está ocupado",
+  "The booking stays as it is. Block the time anyway?": "La reserva no se toca. ¿Bloquear el horario igualmente?",
+  "Block anyway": "Bloquear igualmente",
+  "Block": "Bloqueo",
+  "Booking": "Reserva",
 };
 
 export function dashboardLang(): 'en' | 'es' {
