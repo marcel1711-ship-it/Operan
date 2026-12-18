@@ -11,7 +11,7 @@ export default function ResellersPage() {
     return <div className="flex min-h-[50vh] items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   }
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+    <main className="w-full px-4 py-6 sm:px-6">
       <ResellersCard tenantId={tenant.id} tenantSlug={tenant.slug} currency={(tenant as { currency?: string }).currency || 'USD'} />
     </main>
   );
