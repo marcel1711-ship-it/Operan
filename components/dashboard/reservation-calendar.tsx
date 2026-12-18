@@ -14,6 +14,8 @@ export type CalendarBlock = {
   reason: string | null;
   listing_name: string | null;
   timezone: string | null;
+  // true when the block came from Nautium (change it there); false when made here
+  from_nautium?: boolean;
 };
 
 type ReservationCalendarProps = {
@@ -64,8 +66,17 @@ function blockLabel(reason: string | null): string {
     case 'Maintenance': return 'Maintenance';
     case 'Owner use': return 'Owner use';
     case 'Repositioning': return 'Repositioning';
-    default: return 'Not available';
+    default: return reason && reason.trim() ? reason.trim() : 'Not available';
   }
+}
+
+// One steady colour per boat for the phone dots
+const BOAT_DOTS = ['#2563eb', '#f59e0b', '#10b981', '#ec4899', '#8b5cf6', '#06b6d4', '#ef4444', '#84cc16'];
+function boatColor(name: string | null | undefined): string {
+  const s = name || '';
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return BOAT_DOTS[h % BOAT_DOTS.length];
 }
 
 // Local YYYY-MM-DD of an instant in a time zone
@@ -106,6 +117,7 @@ export function ReservationCalendar({ reservations, blocks = [] }: ReservationCa
     new Date(today.getFullYear(), today.getMonth(), 1),
   );
   const [tooltip, setTooltip] = useState<TooltipState>(null);
+  const [selDay, setSelDay] = useState<number>(today.getDate());
   const tooltipTimeout = useRef<ReturnType<typeof setTimeout>>();
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -146,9 +158,11 @@ export function ReservationCalendar({ reservations, blocks = [] }: ReservationCa
 
   function prevMonth() {
     setViewDate(new Date(year, month - 1, 1));
+    setSelDay(1);
   }
   function nextMonth() {
     setViewDate(new Date(year, month + 1, 1));
+    setSelDay(1);
   }
 
   function getResForDay(day: number): NormalizedReservation[] {
@@ -210,6 +224,84 @@ export function ReservationCalendar({ reservations, blocks = [] }: ReservationCa
         </div>
       </div>
 
+      {/* ── Phone: compact month with one dot per boat + the chosen day's list ── */}
+      <div className="sm:hidden">
+        <div className="grid grid-cols-7 gap-0.5">
+          {DAY_NAMES.map((d) => (
+            <div key={`m-${d}`} className="py-1 text-center text-[11px] font-semibold uppercase text-muted-foreground">{d.slice(0, 1)}</div>
+          ))}
+          {cells.map((cell, idx) => {
+            if (!cell.currentMonth) return <div key={`m-${idx}`} />;
+            const res = getResForDay(cell.day);
+            const bl = getBlocksForDay(cell.day);
+            const isToday = isSameDay(new Date(year, month, cell.day), today);
+            const sel = cell.day === Math.min(selDay, daysInMonth);
+            const dots = [
+              ...bl.map((b) => ({ id: `b-${b.id}`, color: '#9ca3af' })),
+              ...res.map((r) => ({ id: r.id, color: boatColor(getReservationVessel(r)) })),
+            ];
+            return (
+              <button
+                key={`m-${idx}`}
+                onClick={() => setSelDay(cell.day)}
+                className={cn(
+                  'flex h-12 flex-col items-center justify-center gap-1 rounded-xl border',
+                  sel ? 'border-transparent bg-[var(--brand-primary)]' : isToday ? 'border-[var(--brand-primary)]/50' : 'border-transparent',
+                  !sel && dots.length > 0 && 'bg-secondary/60',
+                )}
+              >
+                <span className={cn('text-sm', sel ? 'font-bold text-white' : dots.length || isToday ? 'font-bold text-foreground' : 'text-foreground')}>{cell.day}</span>
+                <span className="flex h-1.5 items-center gap-0.5">
+                  {dots.slice(0, 3).map((d) => (
+                    <span key={d.id} className="h-1.5 w-1.5 rounded-full" style={{ background: sel ? '#fff' : d.color }} />
+                  ))}
+                  {dots.length > 3 && <span className={cn('text-[9px] font-bold leading-none', sel ? 'text-white' : 'text-muted-foreground')}>+{dots.length - 3}</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {(() => {
+          const day = Math.min(selDay, daysInMonth);
+          const res = [...getResForDay(day)].sort((a, b) => (a.start_at || '').localeCompare(b.start_at || ''));
+          const bl = getBlocksForDay(day);
+          const label = new Date(year, month, day).toLocaleDateString(es ? 'es' : 'en', { weekday: 'long', day: 'numeric', month: 'long' });
+          return (
+            <div className="mt-3 border-t border-border pt-3">
+              <p className="mb-2 text-sm font-semibold capitalize text-foreground">{label}</p>
+              {res.length === 0 && bl.length === 0 && <p className="py-2 text-sm text-muted-foreground">{D("No bookings this day")}</p>}
+              <div className="space-y-1.5">
+                {bl.map((b) => (
+                  <div key={`mb-${b.id}`} className="rounded-xl border-l-4 border-zinc-400 bg-zinc-500/10 px-3 py-2">
+                    <p className="text-sm font-semibold text-foreground">
+                      {formatTime(b.start_at, b.timezone || DEFAULT_TZ)} – {formatTime(b.end_at, b.timezone || DEFAULT_TZ)}
+                      {b.listing_name ? <span className="font-medium text-muted-foreground"> · {b.listing_name}</span> : null}
+                    </p>
+                    <p className="mt-0.5 text-[13px] text-muted-foreground">🔧 {blockLabel(b.reason)}</p>
+                  </div>
+                ))}
+                {res.map((r) => {
+                  const vessel = getReservationVessel(r);
+                  return (
+                    <div key={`mr-${r.id}`} className="rounded-xl border-l-4 bg-secondary/50 px-3 py-2" style={{ borderLeftColor: boatColor(vessel) }}>
+                      <p className="text-sm font-semibold text-foreground">
+                        {formatTime(r.start_at, r.timezone || DEFAULT_TZ)} – {formatTime(r.end_at, r.timezone || DEFAULT_TZ)}
+                        {vessel ? <span className="font-medium text-muted-foreground"> · {vessel}</span> : null}
+                      </p>
+                      <p className="mt-0.5 break-words text-[13px] text-muted-foreground">
+                        {r.client_name}{r.guest_count ? ` · ${r.guest_count} ${D("guests")}` : ''}{r.total_amount > 0 ? ` · $${r.total_amount.toLocaleString()}` : ''}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
+      </div>
+
+      {/* ── Desktop / tablet ── */}
+      <div className="hidden sm:block">
       <div className="grid grid-cols-7 mb-1">
         {DAY_NAMES.map((d) => (
           <div
@@ -295,6 +387,8 @@ export function ReservationCalendar({ reservations, blocks = [] }: ReservationCa
         })}
       </div>
 
+      </div>
+
       {tooltip && (
         <div
           className="pointer-events-none absolute z-50 w-52 rounded-lg border border-border bg-[var(--card-bg)] p-3 shadow-xl"
@@ -305,12 +399,12 @@ export function ReservationCalendar({ reservations, blocks = [] }: ReservationCa
         >
           {tooltip.b ? (
             <div className="space-y-1">
-              <span className="text-[9px] font-semibold uppercase tracking-wider text-zinc-400">{D("From Nautium · blocked")}</span>
+              <span className="text-[9px] font-semibold uppercase tracking-wider text-zinc-400">{tooltip.b.from_nautium ? D("From Nautium · blocked") : D("Blocked")}</span>
               <p className="text-xs font-semibold text-foreground">{blockLabel(tooltip.b.reason)}</p>
               <div className="space-y-0.5 text-[10px] text-muted-foreground">
                 <p>{formatTime(tooltip.b.start_at, tooltip.b.timezone || DEFAULT_TZ)} – {formatTime(tooltip.b.end_at, tooltip.b.timezone || DEFAULT_TZ)}</p>
                 {tooltip.b.listing_name && <p>{D("Vessel:")} <span className="text-foreground">{tooltip.b.listing_name}</span></p>}
-                <p>{D("Change it in Nautium.")}</p>
+                {tooltip.b.from_nautium && <p>{D("Change it in Nautium.")}</p>}
               </div>
             </div>
           ) : !tooltip.r ? null : tooltip.r.source === 'timetree' ? (

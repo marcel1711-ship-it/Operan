@@ -402,6 +402,7 @@ const ES: Record<string, string> = {
   "To": "Hasta",
   "Note (optional)": "Nota (opcional)",
   "e.g. engine service": "p. ej. servicio de motor",
+  "No bookings this day": "No hay reservas este día",
 };
 
 export function dashboardLang(): 'en' | 'es' {
