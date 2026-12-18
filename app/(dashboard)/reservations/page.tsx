@@ -123,13 +123,12 @@ export default function ReservationsPage() {
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', tick); window.removeEventListener('focus', tick); };
   }, [tenant?.id, load]);
 
-  // Read-only blocks synced from Nautium, shown greyed out in the calendar
+  // Blocked hours (made here or synced from Nautium), shown greyed out in the calendar
   useEffect(() => {
     if (!tenant?.id || view !== 'calendar') return;
     supabase
       .from('listing_blocks')
       .select('id, start_at, end_at, reason, listings!inner(name, timezone, tenant_id)')
-      .eq('external_source', 'nautium')
       .eq('listings.tenant_id', tenant.id)
       .then(({ data }) => {
         setNautiumBlocks(((data || []) as unknown as {
