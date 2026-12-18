@@ -5,13 +5,33 @@
 // link to the booking page for that boat and day.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Ship, Copy, Check, ExternalLink } from 'lucide-react';
+import { Loader2, Ship, Copy, Check, ExternalLink, Ban, X } from 'lucide-react';
+import { appAlert, appConfirm } from '@/components/ui/app-dialog';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { D, dashboardLang } from '@/lib/dashboard-i18n';
 import { getAppUrl } from '@/lib/utils';
 
-type Listing = { id: string; name: string; slug: string; capacity: number | null; photos: string[] | null };
+type Listing = { id: string; name: string; slug: string; capacity: number | null; photos: string[] | null; timezone: string | null };
+type Block = { id: string; listing_id: string; start_at: string; end_at: string; block_type: string | null; reason: string | null; external_source: string | null };
+const BLOCK_TYPES: { v: string; l: string }[] = [
+  { v: 'maintenance', l: 'Maintenance' }, { v: 'owner_use', l: 'Owner Use' }, { v: 'weather', l: 'Weather' }, { v: 'other', l: 'Other' },
+];
+
+// A wall-clock time in the boat's timezone → UTC ISO.
+function tzOffsetMs(ts: number, tz: string): number {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ts));
+  const g = (k: string) => Number(p.find(x => x.type === k)?.value);
+  return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'), g('second')) - ts;
+}
+function localToUtcIso(date: string, time: string, tz: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const [h, mi] = time.split(':').map(Number);
+  const guess = Date.UTC(y, m - 1, d, h, mi);
+  return new Date(guess - tzOffsetMs(guess - tzOffsetMs(guess, tz), tz)).toISOString();
+}
+const hm = (iso: string, tz: string) => new Date(iso).toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' });
+function nextDay(date: string) { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
 type Option = { id: string; listing_id: string; name: string };
 
 function ymd(d: Date) {
@@ -49,7 +69,7 @@ export default function AvailabilityPage() {
   useEffect(() => {
     if (!tenant?.id) return;
     (async () => {
-      const { data: l } = await supabase.from('listings').select('id, name, slug, capacity, photos')
+      const { data: l } = await supabase.from('listings').select('id, name, slug, capacity, photos, timezone')
         .eq('tenant_id', tenant.id).eq('is_active', true).order('sort_order').order('created_at', { ascending: false });
       const ls = (l as Listing[]) || [];
       if (ls.length) {
@@ -77,10 +97,61 @@ export default function AvailabilityPage() {
         for (const s of ((data?.slots || []) as { start?: string }[])) if (s.start) times.add(String(s.start).slice(0, 5));
         out[o.id] = Array.from(times).sort();
       }));
-      if (active) { setFree(out); setLoadingDay(false); }
+      // Blocks that touch this day (each boat in its own timezone)
+      const { data: bl } = await supabase.from('listing_blocks')
+        .select('id, listing_id, start_at, end_at, block_type, reason, external_source')
+        .in('listing_id', listings.map(x => x.id))
+        .lt('start_at', localToUtcIso(nextDay(day), '12:00', 'UTC')).gt('end_at', localToUtcIso(day, '00:00', 'Pacific/Kiritimati'));
+      const byListing: Record<string, Block[]> = {};
+      for (const b of (bl || []) as Block[]) {
+        const l = listings.find(x => x.id === b.listing_id); const tz = l?.timezone || 'UTC';
+        if (b.start_at < localToUtcIso(nextDay(day), '00:00', tz) && b.end_at > localToUtcIso(day, '00:00', tz)) (byListing[b.listing_id] ||= []).push(b);
+      }
+      if (active) { setFree(out); setBlocks(byListing); setLoadingDay(false); }
     })().catch(() => { if (active) setLoadingDay(false); });
     return () => { active = false; };
   }, [tenant?.slug, listings, options, day, tick]);
+
+  // "Block hours" for a boat on the chosen day
+  const [blocks, setBlocks] = useState<Record<string, Block[]>>({});
+  const [blockFor, setBlockFor] = useState<Listing | null>(null);
+  const [blockForm, setBlockForm] = useState({ from: '09:00', to: '13:00', type: 'maintenance', notes: '' });
+  const [savingBlock, setSavingBlock] = useState(false);
+
+  const saveBlock = async () => {
+    if (!blockFor) return;
+    const tz = blockFor.timezone || 'UTC';
+    if (blockForm.from >= blockForm.to) { appAlert(D('The end time must be after the start time.')); return; }
+    const startIso = localToUtcIso(day, blockForm.from, tz);
+    const endIso = localToUtcIso(day, blockForm.to, tz);
+    const { data: clash } = await supabase.from('reservations')
+      .select('client_name, booking_reference, start_at, end_at')
+      .eq('listing_id', blockFor.id).not('booking_status', 'in', '("cancelled","expired","no_show")')
+      .lt('start_at', endIso).gt('end_at', startIso).limit(5);
+    if (clash && clash.length) {
+      const lines = clash.map(c => `• ${c.client_name || D('Booking')}${c.booking_reference ? ` (${c.booking_reference})` : ''} · ${hm(c.start_at, tz)}–${hm(c.end_at, tz)}`);
+      const ok = await appConfirm(`${lines.join('\n')}\n${D('The booking stays as it is. Block the time anyway?')}`,
+        { title: D('This time is already taken'), confirmLabel: D('Block anyway'), cancelLabel: D('Back'), danger: true });
+      if (!ok) return;
+    }
+    setSavingBlock(true);
+    const label = BLOCK_TYPES.find(t => t.v === blockForm.type)?.l || 'Other';
+    const { error } = await supabase.from('listing_blocks').insert({
+      listing_id: blockFor.id, start_at: startIso, end_at: endIso, block_type: blockForm.type,
+      reason: blockForm.notes.trim() || label, notes: blockForm.notes.trim() || null,
+    });
+    setSavingBlock(false);
+    if (error) { appAlert(error.message); return; }
+    setBlockFor(null);
+    setTick(t => t + 1);
+  };
+
+  const removeBlock = async (b: Block) => {
+    if (!(await appConfirm(D('Remove this block? These hours become bookable again.'), { confirmLabel: D('Remove') }))) return;
+    const { error } = await supabase.from('listing_blocks').delete().eq('id', b.id);
+    if (error) { appAlert(error.message); return; }
+    setTick(t => t + 1);
+  };
 
   const bookingLink = (l: Listing) => `${getAppUrl()}/r/${tenant?.slug}/${l.slug}?date=${day}`;
   const copy = async (text: string, key: string) => { if (await copyText(text)) { setCopied(key); setTimeout(() => setCopied(null), 1800); } };
@@ -139,8 +210,28 @@ export default function AvailabilityPage() {
                     </div>
                   ))}
                 </div>
-                {any && !loadingDay && (
+                {(blocks[l.id] || []).length > 0 && (
+                  <div className="mt-3 space-y-1.5">
+                    {(blocks[l.id] || []).map(b => (
+                      <div key={b.id} className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                        <span className="flex items-center gap-1.5"><Ban className="h-3.5 w-3.5" />
+                          <strong>{hm(b.start_at, l.timezone || 'UTC')}–{hm(b.end_at, l.timezone || 'UTC')}</strong> · {D(BLOCK_TYPES.find(t => t.v === b.block_type)?.l || b.reason || 'Blocked')}
+                          {b.external_source === 'nautium' ? ` · ${D('from a Nautium voyage')}` : ''}
+                        </span>
+                        {b.external_source !== 'nautium' && (
+                          <button type="button" onClick={() => removeBlock(b)} className="rounded-lg p-1 hover:bg-amber-100" title={D('Remove')}><X className="h-3.5 w-3.5" /></button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {!loadingDay && (
                   <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
+                    <button type="button" onClick={() => { setBlockForm({ from: '09:00', to: '13:00', type: 'maintenance', notes: '' }); setBlockFor(l); }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-sm font-medium text-foreground hover:bg-muted">
+                      <Ban className="h-4 w-4" />{D('Block hours')}
+                    </button>
+                    {any && <>
                     <button type="button" onClick={() => copy(bookingLink(l), l.id)}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-sm font-medium text-foreground hover:bg-muted">
                       {copied === l.id ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}{copied === l.id ? D('Copied') : D('Copy booking link')}
@@ -149,11 +240,45 @@ export default function AvailabilityPage() {
                       className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-sm font-medium text-foreground hover:bg-muted">
                       <ExternalLink className="h-4 w-4" />{D('Open booking page')}
                     </a>
+                    </>}
                   </div>
                 )}
               </div>
             );
           })}
+        </div>
+      )}
+      {blockFor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setBlockFor(null)}>
+          <div className="w-full max-w-md rounded-2xl bg-card p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+            <p className="text-base font-semibold text-foreground">{D('Block hours')} · {blockFor.name}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}. {D('Those hours will not be bookable online.')}</p>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div><label className="mb-1.5 block text-sm font-medium text-foreground">{D('From')}</label>
+                <input type="time" value={blockForm.from} onChange={e => setBlockForm({ ...blockForm, from: e.target.value })}
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground" /></div>
+              <div><label className="mb-1.5 block text-sm font-medium text-foreground">{D('To')}</label>
+                <input type="time" value={blockForm.to} onChange={e => setBlockForm({ ...blockForm, to: e.target.value })}
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground" /></div>
+            </div>
+            <div className="mt-3"><label className="mb-1.5 block text-sm font-medium text-foreground">{D('Reason')}</label>
+              <div className="flex flex-wrap gap-2">
+                {BLOCK_TYPES.map(t => (
+                  <button key={t.v} type="button" onClick={() => setBlockForm({ ...blockForm, type: t.v })}
+                    className={`rounded-xl border px-3 py-2 text-sm font-medium ${blockForm.type === t.v ? 'border-[var(--brand-primary)] bg-[var(--accent-blue-bg)] text-[var(--brand-primary)]' : 'border-border text-foreground hover:bg-muted'}`}>{D(t.l)}</button>
+                ))}
+              </div></div>
+            <div className="mt-3"><label className="mb-1.5 block text-sm font-medium text-foreground">{D('Note (optional)')}</label>
+              <input value={blockForm.notes} onChange={e => setBlockForm({ ...blockForm, notes: e.target.value })} placeholder={D('e.g. engine service')}
+                className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground" /></div>
+            <div className="mt-6 flex justify-end gap-2">
+              <button type="button" onClick={() => setBlockFor(null)} className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">{D('Cancel')}</button>
+              <button type="button" onClick={saveBlock} disabled={savingBlock}
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">
+                {savingBlock ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />}{D('Block hours')}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </main>
