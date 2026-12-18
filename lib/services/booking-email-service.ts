@@ -39,6 +39,11 @@ const TXT: Record<Lang, Record<string, string>> = {
     cancellation: 'Cancellation policy',
     arrive: 'Please arrive {n} minutes before departure.',
     contactUs: 'Questions? Contact us:',
+    cancelledSubject: 'Your booking has been cancelled',
+    cancelledIntro: 'your booking has been cancelled. These were the details:',
+    reason: 'Reason',
+    refundTitle: 'Refund conditions',
+    refundNote: 'If a refund applies under these conditions, it will be sent to the card you paid with.',
   },
   es: {
     confirmedSubject: 'Tu reserva está confirmada',
@@ -65,6 +70,11 @@ const TXT: Record<Lang, Record<string, string>> = {
     cancellation: 'Política de cancelación',
     arrive: 'Por favor llega {n} minutos antes de la salida.',
     contactUs: '¿Preguntas? Contáctanos:',
+    cancelledSubject: 'Tu reserva ha sido cancelada',
+    cancelledIntro: 'tu reserva ha sido cancelada. Estos eran los detalles:',
+    reason: 'Motivo',
+    refundTitle: 'Condiciones de reembolso',
+    refundNote: 'Si corresponde un reembolso según estas condiciones, se hará a la tarjeta con la que pagaste.',
   },
 };
 
@@ -102,6 +112,7 @@ type Ctx = {
   optionName: string | null;
   lang: Lang;
   showPolicies?: boolean;
+  cancelled?: { reason?: string | null };
 };
 
 async function loadContext(reservationId: string): Promise<Ctx | null> {
@@ -122,9 +133,11 @@ function layout(ctx: Ctx, title: string, intro: string, rows: [string, string][]
   const color = tenant.primary_color || '#2563eb';
   const { listing } = ctx;
   const block = (label: string, text: unknown) => text ? `<div style="margin:16px 0 0"><div style="font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.04em">${esc(label)}</div><div style="margin-top:4px;color:#334155;font-size:14px;line-height:1.55;white-space:pre-line">${esc(text)}</div></div>` : '';
-  const extras = ctx.showPolicies === false ? '' : block(t.meeting, [listing.meeting_point, listing.meeting_instructions].filter(Boolean).join('\n')) + block(t.cancellation, listing.cancellation_policy_text);
+  const extras = ctx.cancelled
+    ? block(t.reason, ctx.cancelled.reason) + block(t.refundTitle, [listing.cancellation_policy_text, Number(ctx.reservation.amount_paid) > 0 ? t.refundNote : ''].filter(Boolean).join('\n\n'))
+    : ctx.showPolicies === false ? '' : block(t.meeting, [listing.meeting_point, listing.meeting_instructions].filter(Boolean).join('\n')) + block(t.cancellation, listing.cancellation_policy_text);
   const arriveMin = Number(tenant.email_arrive_minutes) || 0;
-  const arrive = ctx.showPolicies === false || arriveMin <= 0 ? ''
+  const arrive = ctx.cancelled || ctx.showPolicies === false || arriveMin <= 0 ? ''
     : `<div style="margin:18px 0 0;padding:12px 16px;background:#fff7ed;border-left:4px solid ${esc(color)};border-radius:8px;color:#0f172a;font-size:15px;font-weight:600">⏰ ${esc(t.arrive.replace('{n}', String(arriveMin)))}</div>`;
   const reply = tenant.email_reply_to || tenant.email || '';
   const wa = whatsappLink(tenant.email_whatsapp);
@@ -137,7 +150,7 @@ function layout(ctx: Ctx, title: string, intro: string, rows: [string, string][]
     : ctx.showPolicies !== false && contactParts.length
       ? `<p style="margin:22px 0 0;color:#475569;font-size:14px;line-height:1.7">${esc(t.contactUs)}<br>${contactParts.join('<br>')}</p>`
       : `<p style="margin:22px 0 0;color:#475569;font-size:14px">${esc(footer)}</p>`;
-  const custom = tenant.email_custom_message ? `<div style="margin:20px 0 0;padding:14px 16px;background:#f8fafc;border-radius:10px;color:#334155;font-size:14px;line-height:1.55;white-space:pre-line">${esc(tenant.email_custom_message)}</div>` : '';
+  const custom = !ctx.cancelled && tenant.email_custom_message ? `<div style="margin:20px 0 0;padding:14px 16px;background:#f8fafc;border-radius:10px;color:#334155;font-size:14px;line-height:1.55;white-space:pre-line">${esc(tenant.email_custom_message)}</div>` : '';
   const logo = tenant.logo_url
     ? `<img src="${esc(tenant.logo_url)}" alt="${esc(tenant.name)}" style="max-height:48px;max-width:220px">`
     : `<div style="font-size:20px;font-weight:700;color:#0f172a">${esc(tenant.name)}</div>`;
@@ -155,7 +168,7 @@ ${arrive}
 ${extras}
 ${custom}
 ${footerHtml}
-<p style="margin:6px 0 0;color:#475569;font-size:14px">${esc(t.seeYou)}<br><strong>${esc(tenant.name)}</strong>${tenant.phone ? ` · ${esc(tenant.phone)}` : ''}</p>
+<p style="margin:6px 0 0;color:#475569;font-size:14px">${ctx.cancelled ? '' : esc(t.seeYou) + '<br>'}<strong>${esc(tenant.name)}</strong>${tenant.phone ? ` · ${esc(tenant.phone)}` : ''}</p>
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -268,6 +281,31 @@ export async function sendBookingConfirmedEmails(reservationId: string): Promise
     }
   } catch (err) {
     console.error('[booking-email] confirmed', err);
+  }
+}
+
+/** Cancellation email to the guest, with the reason and the refund conditions of the boat. */
+export async function sendBookingCancelledEmail(reservationId: string, reason?: string | null): Promise<{ ok: boolean; skipped?: string }> {
+  try {
+    const ctx = await loadContext(reservationId);
+    if (!ctx) return { ok: false, skipped: 'not found' };
+    const { reservation: r, tenant, lang } = ctx;
+    if (r.booking_status !== 'cancelled') return { ok: false, skipped: 'not cancelled' };
+    if (!tenant.email_confirmation_enabled || !r.client_email) return { ok: true, skipped: 'emails off or no email' };
+    const t = TXT[lang];
+    const name = String(r.client_name || '').trim().split(' ')[0];
+    const res = await send({
+      to: r.client_email,
+      subject: `${t.cancelledSubject} · ${tenant.name}`,
+      html: layout({ ...ctx, cancelled: { reason: reason || r.cancellation_reason || null } }, t.cancelledSubject,
+        `${t.hi}${name ? ' ' + name : ''}, ${t.cancelledIntro}`, bookingRows(ctx), t.questions),
+      fromName: tenant.name, replyTo: replyToOf(tenant), tenant, listingId: r.listing_id,
+    });
+    if (!res.ok) console.error('[booking-email] cancelled', res.error);
+    return { ok: !!res.ok };
+  } catch (err) {
+    console.error('[booking-email] cancelled', err);
+    return { ok: false };
   }
 }
 
