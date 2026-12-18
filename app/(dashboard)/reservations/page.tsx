@@ -88,8 +88,8 @@ export default function ReservationsPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const load = useCallback(async (tenantId: string) => {
-    setLoading(true);
+  const load = useCallback(async (tenantId: string, silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const result = await fetchReservationsByTenant(tenantId, {
         status: statusFilter,
@@ -112,6 +112,16 @@ export default function ReservationsPage() {
       if (tenant) load(tenant.id);
     }
   }, [authLoading, user, role, tenant, router, load]);
+
+  // New bookings appear on their own: quiet refresh every 20 s and when the tab comes back into view.
+  useEffect(() => {
+    if (!tenant?.id) return;
+    const tick = () => { if (document.visibilityState === 'visible') load(tenant.id, true); };
+    const timer = window.setInterval(tick, 20000);
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('focus', tick);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', tick); window.removeEventListener('focus', tick); };
+  }, [tenant?.id, load]);
 
   // Read-only blocks synced from Nautium, shown greyed out in the calendar
   useEffect(() => {

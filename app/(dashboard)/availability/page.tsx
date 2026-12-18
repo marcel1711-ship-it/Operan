@@ -4,7 +4,7 @@
 // Quick answer to "is X free on Saturday at 10?" while talking to a customer, with a
 // link to the booking page for that boat and day.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Ship, Copy, Check, ExternalLink } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
@@ -35,6 +35,15 @@ export default function AvailabilityPage() {
   const [free, setFree] = useState<Record<string, string[]>>({}); // option id -> times
   const [loadingDay, setLoadingDay] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  // Re-check every 30 s (and when the tab comes back) so a new booking frees/takes slots on its own.
+  const [tick, setTick] = useState(0);
+  const shownDay = useRef<string | null>(null);
+  useEffect(() => {
+    const bump = () => { if (document.visibilityState === 'visible') setTick(t => t + 1); };
+    const timer = window.setInterval(bump, 30000);
+    document.addEventListener('visibilitychange', bump);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', bump); };
+  }, []);
   const locale = dashboardLang() === 'es' ? 'es-MX' : 'en-US';
 
   useEffect(() => {
@@ -55,7 +64,7 @@ export default function AvailabilityPage() {
   useEffect(() => {
     if (!tenant?.slug || !listings?.length) return;
     let active = true;
-    setLoadingDay(true);
+    if (shownDay.current !== day) { setLoadingDay(true); shownDay.current = day; }
     (async () => {
       const out: Record<string, string[]> = {};
       await Promise.all(options.map(async (o) => {
@@ -71,7 +80,7 @@ export default function AvailabilityPage() {
       if (active) { setFree(out); setLoadingDay(false); }
     })().catch(() => { if (active) setLoadingDay(false); });
     return () => { active = false; };
-  }, [tenant?.slug, listings, options, day]);
+  }, [tenant?.slug, listings, options, day, tick]);
 
   const bookingLink = (l: Listing) => `${getAppUrl()}/r/${tenant?.slug}/${l.slug}?date=${day}`;
   const copy = async (text: string, key: string) => { if (await copyText(text)) { setCopied(key); setTimeout(() => setCopied(null), 1800); } };
