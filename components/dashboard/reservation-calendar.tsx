@@ -152,10 +152,12 @@ export function ReservationCalendar({ reservations, blocks = [] }: ReservationCa
   }
 
   function getResForDay(day: number): NormalizedReservation[] {
-    const d = new Date(year, month, day);
+    // Compare calendar days in the boat's timezone (not the viewer's), and hide cancelled bookings
+    const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     return reservations.filter((r) => {
+      if (['cancelled', 'expired', 'no_show'].includes(r.booking_status)) return false;
       const rd = getReservationStartDate(r);
-      return rd ? isSameDay(rd, d, r.timezone || DEFAULT_TZ) : false;
+      return rd ? localKey(rd, r.timezone || DEFAULT_TZ) === key : false;
     });
   }
 

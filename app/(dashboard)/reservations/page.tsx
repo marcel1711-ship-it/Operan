@@ -313,8 +313,8 @@ export default function ReservationsPage() {
                             <span className="flex items-center gap-1.5 text-muted-foreground"><Anchor className="h-3.5 w-3.5" />{vessel || '—'}</span>
                           </td>
                           <td className="px-4 py-3 hidden lg:table-cell text-xs text-muted-foreground">
-                            {d ? formatDate(d.toISOString()) : '—'}
-                            {r.start_at && <p className="text-[10px]">{new Date(r.start_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</p>}
+                            {d ? d.toLocaleDateString('en-US', { timeZone: r.timezone || undefined, month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
+                            {r.start_at && <p className="text-[10px]">{new Date(r.start_at).toLocaleTimeString('en-US', { timeZone: r.timezone || undefined, hour: '2-digit', minute: '2-digit' })}</p>}
                           </td>
                           <td className="px-4 py-3 hidden sm:table-cell text-xs text-muted-foreground">{r.guest_count || '—'}</td>
                           <td className="px-4 py-3 text-right">
