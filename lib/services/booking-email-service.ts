@@ -27,6 +27,10 @@ const TXT: Record<Lang, Record<string, string>> = {
     time: 'Time',
     guests: 'Guests',
     paid: 'Paid',
+    price: 'Trip price',
+    bookingFee: 'Booking fee',
+    totalPaid: 'Total paid',
+    whatsappBtn: 'Message us on WhatsApp',
     balance: 'Balance due',
     questions: 'Questions? Just reply to this email.',
     seeYou: 'See you on board!',
@@ -58,6 +62,10 @@ const TXT: Record<Lang, Record<string, string>> = {
     time: 'Hora',
     guests: 'Personas',
     paid: 'Pagado',
+    price: 'Precio del viaje',
+    bookingFee: 'Cargo por reserva',
+    totalPaid: 'Total pagado',
+    whatsappBtn: 'Escríbenos por WhatsApp',
     balance: 'Saldo pendiente',
     questions: '¿Preguntas? Responde a este correo.',
     seeYou: '¡Nos vemos a bordo!',
@@ -146,6 +154,9 @@ function layout(ctx: Ctx, title: string, intro: string, rows: [string, string][]
     reply ? `✉️ ${link(`mailto:${reply}`, reply)}` : '',
     wa ? `💬 ${link(wa, `WhatsApp ${String(tenant.email_whatsapp).trim()}`)}` : '',
   ].filter(Boolean);
+  const waButton = wa && footer
+    ? `<div style="margin:20px 0 0;text-align:center"><a href="${esc(wa)}" style="display:inline-block;background:#25D366;color:#ffffff;font-weight:700;font-size:15px;text-decoration:none;padding:12px 22px;border-radius:12px">💬 ${esc(t.whatsappBtn)}</a></div>`
+    : '';
   const footerHtml = !footer ? ''
     : ctx.showPolicies !== false && contactParts.length
       ? `<p style="margin:22px 0 0;color:#475569;font-size:14px;line-height:1.7">${esc(t.contactUs)}<br>${contactParts.join('<br>')}</p>`
@@ -167,6 +178,7 @@ ${rows.map(([k, v]) => `<tr><td style="padding:8px 0;color:#64748b;border-bottom
 ${arrive}
 ${extras}
 ${custom}
+${waButton}
 ${footerHtml}
 <p style="margin:6px 0 0;color:#475569;font-size:14px">${ctx.cancelled ? '' : esc(t.seeYou) + '<br>'}<strong>${esc(tenant.name)}</strong>${tenant.phone ? ` · ${esc(tenant.phone)}` : ''}</p>
 </td></tr></table></td></tr></table></body></html>`;
@@ -184,7 +196,11 @@ function bookingRows(ctx: Ctx): [string, string][] {
   if (optionName) rows.push([t.package, optionName]);
   rows.push([t.date, date], [t.time, time], [t.guests, String(r.guest_count ?? '')]);
   const cur = r.currency || listing.currency || 'USD';
-  if (Number(r.amount_paid) > 0) rows.push([t.paid, money(r.amount_paid, cur, lang)]);
+  // Show everything the guest was charged: trip price + booking fee = total paid.
+  const fee = Number(r.booking_fee_amount) || 0;
+  if (fee > 0 && Number(r.amount_paid) > 0) {
+    rows.push([t.price, money(r.total_amount, cur, lang)], [t.bookingFee, money(fee, cur, lang)], [t.totalPaid, money(Number(r.amount_paid) + fee, cur, lang)]);
+  } else if (Number(r.amount_paid) > 0) rows.push([t.paid, money(r.amount_paid, cur, lang)]);
   if (Number(r.balance_due) > 0) rows.push([t.balance, money(r.balance_due, cur, lang)]);
   return rows;
 }
