@@ -391,6 +391,17 @@ const ES: Record<string, string> = {
   "Fully booked": "Completo",
   "Copy booking link": "Copiar enlace de reserva",
   "Open booking page": "Abrir página de reserva",
+  "Block hours": "Bloquear horas",
+  "The end time must be after the start time.": "La hora de fin debe ser posterior a la de inicio.",
+  "Remove this block? These hours become bookable again.": "¿Quitar este bloqueo? Esas horas vuelven a estar disponibles.",
+  "Remove": "Quitar",
+  "Blocked": "Bloqueado",
+  "from a Nautium voyage": "desde un viaje de Nautium",
+  "Those hours will not be bookable online.": "Esas horas no se podrán reservar online.",
+  "From": "Desde",
+  "To": "Hasta",
+  "Note (optional)": "Nota (opcional)",
+  "e.g. engine service": "p. ej. servicio de motor",
 };
 
 export function dashboardLang(): 'en' | 'es' {
