@@ -374,6 +374,11 @@ const ES: Record<string, string> = {
   "Decide later": "Decidir después",
   "Enter the refunded amount (less than what was paid).": "Escribe el monto reembolsado (menor que lo pagado).",
   "Could not save.": "No se pudo guardar.",
+  "Commission to pay": "Comisión por pagar",
+  "booking": "reserva",
+  "bookings": "reservas",
+  "All paid": "Todo pagado",
+  "this month": "este mes",
 };
 
 export function dashboardLang(): 'en' | 'es' {
