@@ -245,6 +245,11 @@
   .shell-nautium .text-white\/60, .shell-nautium .text-white\/70 { color: #6b7280 !important; }
   .shell-nautium .shadow-card { box-shadow: none !important; }
   .shell-nautium .hover-lift:hover { transform: none !important; }
+  /* Nautium's own tabs already switch views: hide Operan's duplicate switchers */
+  .shell-nautium .shell-hide { display: none !important; }
+  /* Buttons like Nautium's: 12px radius, semibold */
+  .shell-nautium .rounded-\[14px\] { border-radius: 12px !important; }
+  .shell-nautium button.rounded-\[14px\], .shell-nautium a.rounded-\[14px\] { font-weight: 600; }
 
   /* Nautium already shows the section title and tabs: hide Operan's page title bar
      but keep its action buttons (New listing, Save…) aligned to the right */

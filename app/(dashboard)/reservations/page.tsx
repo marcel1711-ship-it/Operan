@@ -193,7 +193,7 @@ export default function ReservationsPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 rounded-lg border border-border bg-secondary/30 p-1">
+            <div className="shell-hide flex items-center gap-1 rounded-lg border border-border bg-secondary/30 p-1">
               <button onClick={() => setView('list')} className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', view === 'list' ? 'bg-[var(--card-bg)] text-foreground shadow-sm' : 'text-muted-foreground')}>{D("List")}</button>
               <button onClick={() => setView('calendar')} className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', view === 'calendar' ? 'bg-[var(--card-bg)] text-foreground shadow-sm' : 'text-muted-foreground')}>{D("Calendar")}</button>
               <button onClick={() => setView('departures')} className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', view === 'departures' ? 'bg-[var(--card-bg)] text-foreground shadow-sm' : 'text-muted-foreground')}>{D("Departures")}</button>
