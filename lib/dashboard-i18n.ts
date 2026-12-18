@@ -327,6 +327,21 @@ const ES: Record<string, string> = {
   "Customer emails show your email and WhatsApp as clickable contacts, and the arrival time highlighted.": "Los correos al cliente muestran tu correo y tu WhatsApp para que te contacten con un toque, y la hora de llegada destacada.",
   "Enter the WhatsApp number with country code, e.g. +52 624 123 4567.": "Escribe el WhatsApp con código de país, p. ej. +52 624 123 4567.",
   "Enter a valid email address.": "Escribe un correo válido.",
+  "Copy": "Copiar",
+  "Copied": "Copiado",
+  "Open": "Abrir",
+  "Edit": "Editar",
+  "Commission": "Comisión",
+  "Save": "Guardar",
+  "Close": "Cerrar",
+  "Download QR": "Descargar QR",
+  "Edit reseller": "Editar revendedor",
+  "Customer link (book and pay)": "Enlace para clientes (reservar y pagar)",
+  "Availability link (for the reseller)": "Enlace de disponibilidad (para el revendedor)",
+  "The QR and links stay the same after editing.": "El QR y los enlaces no cambian al editar.",
+  "Delete this reseller? This cannot be undone.": "¿Eliminar este revendedor? No se puede deshacer.",
+  "This reseller already has bookings, so it cannot be deleted. Deactivate it instead.": "Este revendedor ya tiene reservas, así que no se puede eliminar. Desactívalo en su lugar.",
+  "Customers scan it to book and pay. The booking is credited to this reseller.": "Los clientes lo escanean para reservar y pagar. La reserva se asigna a este revendedor.",
 };
 
 export function dashboardLang(): 'en' | 'es' {
