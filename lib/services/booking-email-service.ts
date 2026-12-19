@@ -48,6 +48,9 @@ const TXT: Record<Lang, Record<string, string>> = {
     reason: 'Reason',
     refundTitle: 'Refund conditions',
     refundNote: 'If a refund applies under these conditions, it will be sent to the card you paid with.',
+    balanceSubject: 'Pay the rest of your booking',
+    balanceIntro: 'your trip is coming up. This is what is left to pay — you can pay it securely online:',
+    payBtn: 'Pay {amount} now',
   },
   es: {
     confirmedSubject: 'Tu reserva está confirmada',
@@ -83,6 +86,9 @@ const TXT: Record<Lang, Record<string, string>> = {
     reason: 'Motivo',
     refundTitle: 'Condiciones de reembolso',
     refundNote: 'Si corresponde un reembolso según estas condiciones, se hará a la tarjeta con la que pagaste.',
+    balanceSubject: 'Paga el resto de tu reserva',
+    balanceIntro: 'tu salida se acerca. Esto es lo que queda por pagar; puedes pagarlo online de forma segura:',
+    payBtn: 'Pagar {amount} ahora',
   },
 };
 
@@ -121,6 +127,7 @@ type Ctx = {
   lang: Lang;
   showPolicies?: boolean;
   cancelled?: { reason?: string | null };
+  cta?: { href: string; label: string };
 };
 
 async function loadContext(reservationId: string): Promise<Ctx | null> {
@@ -175,6 +182,7 @@ function layout(ctx: Ctx, title: string, intro: string, rows: [string, string][]
 <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;color:#0f172a">
 ${rows.map(([k, v]) => `<tr><td style="padding:8px 0;color:#64748b;border-bottom:1px solid #f1f5f9">${esc(k)}</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #f1f5f9">${esc(v)}</td></tr>`).join('')}
 </table>
+${ctx.cta ? `<div style="margin:22px 0 4px;text-align:center"><a href="${esc(ctx.cta.href)}" style="display:inline-block;background:${esc(color)};color:#ffffff;font-weight:700;font-size:16px;text-decoration:none;padding:14px 26px;border-radius:12px">${esc(ctx.cta.label)}</a></div>` : ''}
 ${arrive}
 ${extras}
 ${custom}
@@ -357,6 +365,60 @@ export async function sendDueReminders(): Promise<{ sent: number; checked: numbe
       });
       if (res.ok) sent++;
       else console.error('[booking-email] reminder', res.error);
+    }
+  }
+  return { sent, checked };
+}
+
+/** Email the guest a link to pay what is left. Returns ok=false (with a reason) when it cannot be sent. */
+export async function sendBalanceLinkEmail(reservationId: string, payUrl: string): Promise<{ ok: boolean; skipped?: string }> {
+  try {
+    const ctx = await loadContext(reservationId);
+    if (!ctx) return { ok: false, skipped: 'not found' };
+    const { reservation: r, tenant, lang, listing } = ctx;
+    if (!r.client_email) return { ok: false, skipped: 'no email' };
+    const t = TXT[lang];
+    const cur = r.currency || listing.currency || 'USD';
+    const due = Math.max(0, Number(r.total_amount || 0) - Number(r.amount_paid || 0));
+    if (due <= 0) return { ok: false, skipped: 'nothing due' };
+    const name = String(r.client_name || '').trim().split(' ')[0];
+    const res = await send({
+      to: r.client_email,
+      subject: `${t.balanceSubject} · ${tenant.name}`,
+      html: layout({ ...ctx, cta: { href: payUrl, label: t.payBtn.replace('{amount}', money(due, cur, lang)) } }, t.balanceSubject,
+        `${t.hi}${name ? ' ' + name : ''}, ${t.balanceIntro}`, bookingRows(ctx), t.questions),
+      fromName: tenant.name, replyTo: replyToOf(tenant), tenant, listingId: r.listing_id,
+    });
+    if (!res.ok) console.error('[booking-email] balance', res.error);
+    return { ok: !!res.ok };
+  } catch (err) {
+    console.error('[booking-email] balance', err);
+    return { ok: false };
+  }
+}
+
+/** Automatic balance links: confirmed trips with something left to pay, N days before (per business). */
+export async function sendDueBalanceLinks(): Promise<{ sent: number; checked: number }> {
+  const { balancePayUrl, bookingBaseUrl, paymentIntegration } = await import('./balance-service');
+  const { data: tenants } = await supabaseAdmin.from('tenants').select('id, powered_by, balance_link_days').gt('balance_link_days', 0);
+  let sent = 0, checked = 0;
+  for (const tn of tenants || []) {
+    if (!(await paymentIntegration(tn.id))) continue;
+    const { data: due } = await supabaseAdmin.from('reservations')
+      .select('id, booking_reference, total_amount, amount_paid')
+      .eq('tenant_id', tn.id).eq('booking_status', 'confirmed')
+      .is('balance_link_sent_at', null).not('client_email', 'is', null)
+      .gt('start_at', new Date().toISOString())
+      .lte('start_at', new Date(Date.now() + Number(tn.balance_link_days) * 86400_000).toISOString());
+    for (const r of due || []) {
+      if (Number(r.total_amount || 0) - Number(r.amount_paid || 0) <= 0.009 || !r.booking_reference) continue;
+      checked++;
+      const { data: claimed } = await supabaseAdmin.from('reservations')
+        .update({ balance_link_sent_at: new Date().toISOString() })
+        .eq('id', r.id).is('balance_link_sent_at', null).select('id');
+      if (!claimed || claimed.length === 0) continue;
+      const res = await sendBalanceLinkEmail(r.id, balancePayUrl(bookingBaseUrl(tn), r.booking_reference, r.id));
+      if (res.ok) sent++;
     }
   }
   return { sent, checked };

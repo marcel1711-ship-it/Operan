@@ -403,6 +403,23 @@ const ES: Record<string, string> = {
   "Note (optional)": "Nota (opcional)",
   "e.g. engine service": "p. ej. servicio de motor",
   "No bookings this day": "No hay reservas este día",
+  "Enter an amount up to the balance due.": "Escribe un importe hasta el saldo pendiente.",
+  "Could not create the link.": "No se pudo crear el link.",
+  "Record payment": "Registrar pago",
+  "Pay link": "Link de pago",
+  "Due": "Pendiente",
+  "Record a payment": "Registrar un pago",
+  "For money taken outside Operan (cash, card at the dock, transfer). The boat finances in Nautium update automatically.": "Para dinero cobrado fuera de Operan (efectivo, tarjeta en el muelle, transferencia). Las finanzas del barco en Nautium se actualizan solas.",
+  "Cash": "Efectivo",
+  "Card": "Tarjeta",
+  "Transfer": "Transferencia",
+  "Save payment": "Guardar pago",
+  "Payment link for the balance": "Link de pago del saldo",
+  "Email the link to the guest": "Enviar el link al cliente por email",
+  "Just get the link (to copy or WhatsApp)": "Solo obtener el link (para copiar o WhatsApp)",
+  "Guests also get it automatically a few days before the trip if something is still due.": "El cliente también lo recibe automáticamente unos días antes del viaje si aún debe algo.",
+  "Emailed to the guest": "Enviado al cliente por email",
+  "Here is the link to pay the rest of your booking": "Aquí tienes el link para pagar el resto de tu reserva",
 };
 
 export function dashboardLang(): 'en' | 'es' {
