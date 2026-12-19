@@ -77,7 +77,8 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 }
 
 // Nautium may only drive navigation from its own origins.
-const NAUTIUM_ORIGIN = /^https:\/\/(www\.|staging\.)?nautium\.app$/;
+// Nautium on the web, and the Nautium iOS / Android app (Capacitor).
+const NAUTIUM_ORIGIN = /^(https:\/\/(www\.|staging\.)?nautium\.app|capacitor:\/\/localhost|https:\/\/localhost)$/;
 
 function NautiumShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
