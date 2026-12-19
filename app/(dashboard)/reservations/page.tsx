@@ -479,7 +479,7 @@ export default function ReservationsPage() {
                                 : <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">{D(SOURCE_LABEL[r.source] || 'Other')}</span>}
                             </p>
                             {/* Boat, day and time: the columns for them only fit on wider screens */}
-                            <div className="lg:hidden mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-medium text-foreground/80">
+                            <div className="lg:hidden mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-medium text-foreground">
                               <span className="md:hidden inline-flex items-center gap-1"><Anchor className="h-3 w-3" />{vessel || '—'}</span>
                               {d && <span className="inline-flex items-center gap-1"><CalendarDays className="h-3 w-3" />{d.toLocaleDateString('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric' })}{timeRange ? ` · ${timeRange}` : ''}</span>}
                             </div>
