@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import {
   CalendarDays, Search, Loader2, Filter, Users,
   Phone, Mail, Anchor, DollarSign,
-  ChevronLeft, ChevronRight, Check, X, Clock, Globe, Trash2, AlertTriangle,
+  ChevronLeft, ChevronRight, Check, X, Clock, Globe, Trash2, AlertTriangle, Banknote, Link2, Copy, MessageCircle,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { fetchReservationsByTenant, cancelReservation } from '@/lib/services/reservation-service';
@@ -203,6 +203,47 @@ export default function ReservationsPage() {
     setRefundFor(null); setRefundPartial('');
   }
 
+  // What is left after the deposit: record a payment taken outside Operan, or send the guest a pay link.
+  const balanceLeft = (r: NormalizedReservation) => Math.max(0, Math.round((Number(r.total_amount || 0) - Number(r.amount_paid || 0)) * 100) / 100);
+  const canCollect = (r: NormalizedReservation) => ['confirmed', 'completed'].includes(r.booking_status) && balanceLeft(r) > 0;
+  const [payFor, setPayFor] = useState<NormalizedReservation | null>(null);
+  const [payAmount, setPayAmount] = useState('');
+  const [payMethod, setPayMethod] = useState<'cash' | 'card' | 'transfer' | 'other'>('cash');
+  const [payNote, setPayNote] = useState('');
+  const [linkFor, setLinkFor] = useState<{ r: NormalizedReservation; url?: string; emailed?: boolean; error?: string } | null>(null);
+
+  function openRecordPayment(r: NormalizedReservation) {
+    setPayFor(r); setPayAmount(String(balanceLeft(r))); setPayMethod('cash'); setPayNote('');
+  }
+  async function saveManualPayment() {
+    if (!payFor) return;
+    const amt = Number(payAmount);
+    if (!Number.isFinite(amt) || amt <= 0 || amt > balanceLeft(payFor) + 0.009) { appAlert(D('Enter an amount up to the balance due.')); return; }
+    setActionLoading(payFor.id);
+    const { data, error } = await supabase.rpc('record_manual_payment', { p_reservation_id: payFor.id, p_amount: amt, p_method: payMethod, p_note: payNote || null });
+    setActionLoading(null);
+    const res = data as { ok?: boolean; error?: string; balance?: number } | null;
+    if (error || !res?.ok) { appAlert(`${D('Could not save.')} ${error?.message || res?.error || ''}`); return; }
+    const paid = Math.round((Number(payFor.amount_paid || 0) + amt) * 100) / 100;
+    const left = Number(res.balance || 0);
+    setReservations(prev => prev.map(x => x.id === payFor.id ? { ...x, amount_paid: paid, balance_due: left, payment_status: left <= 0 ? 'paid' : x.payment_status } : x));
+    setPayFor(null);
+  }
+  async function makePayLink(r: NormalizedReservation, sendEmail: boolean) {
+    setLinkFor({ r });
+    try {
+      const resp = await authFetch('/api/reservations/balance-link', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reservation_id: r.id, send_email: sendEmail }),
+      });
+      const out = await resp.json().catch(() => ({}));
+      if (!resp.ok || !out.url) { setLinkFor({ r, error: out.error || D('Could not create the link.') }); return; }
+      setLinkFor({ r, url: out.url, emailed: !!out.emailed });
+    } catch (e) {
+      setLinkFor({ r, error: (e as Error).message });
+    }
+  }
+
   async function cancelBooking(r: NormalizedReservation) {
     const reason = await appPrompt(`${r.client_name}${r.booking_reference ? ` (${r.booking_reference})` : ''}\n${D('Reason (optional). The guest gets a cancellation email with your refund conditions. If they paid, refund it in your Stripe.')}`,
       { title: D('Cancel this booking?'), confirmLabel: D('Cancel booking'), cancelLabel: D('Back'), danger: true, placeholder: D('Reason (optional)') });
@@ -376,6 +417,18 @@ export default function ReservationsPage() {
                                   {actionLoading === r.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />} {D('Cancel booking')}
                                 </Button>
                               )}
+                              {canCollect(r) && deleteConfirm !== r.id && (
+                                <>
+                                  <Button size="sm" variant="outline" onClick={() => openRecordPayment(r)} disabled={actionLoading === r.id}
+                                    className="border-emerald-300 bg-emerald-50 px-2 py-1 text-xs text-emerald-800 hover:bg-emerald-100">
+                                    <Banknote className="h-3 w-3" /> {D('Record payment')}
+                                  </Button>
+                                  <Button size="sm" variant="outline" onClick={() => setLinkFor({ r })} disabled={actionLoading === r.id}
+                                    className="border-border px-2 py-1 text-xs">
+                                    <Link2 className="h-3 w-3" /> {D('Pay link')}
+                                  </Button>
+                                </>
+                              )}
                               {isRefundPending(r) && (
                                 <Button size="sm" variant="outline" onClick={() => { setRefundPartial(''); setRefundFor(r); }}
                                   className="border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-800 hover:bg-amber-100">
@@ -452,7 +505,9 @@ export default function ReservationsPage() {
                             ) : (
                               <>
                                 <span className="font-medium text-foreground">{formatCurrency(r.total_amount || 0)}</span>
-                                {r.deposit_amount > 0 && r.deposit_amount < r.total_amount && (
+                                {canCollect(r) ? (
+                                  <p className="text-[10px] font-semibold text-amber-700">{D('Due')} {formatCurrency(balanceLeft(r), r.currency)}</p>
+                                ) : r.deposit_amount > 0 && r.deposit_amount < r.total_amount && (
                                   <p className="text-[10px] text-muted-foreground">Dep: {formatCurrency(r.deposit_amount)}</p>
                                 )}
                               </>
@@ -482,6 +537,71 @@ export default function ReservationsPage() {
                 <Button variant="outline" size="sm" onClick={() => setPage(Math.min(totalPages - 1, page + 1))} disabled={page >= totalPages - 1} className="border-border bg-[var(--card-bg)]"><ChevronRight className="h-4 w-4" /></Button>
               </div>
             )}
+          </div>
+        )}
+
+        {payFor && (
+          <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4" onClick={() => setPayFor(null)}>
+            <div className="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-card p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+              <p className="text-base font-semibold text-foreground">{D('Record a payment')}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{payFor.client_name}{payFor.booking_reference ? ` · ${payFor.booking_reference}` : ''} · {D('Due')} {formatCurrency(balanceLeft(payFor), payFor.currency)}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{D('For money taken outside Operan (cash, card at the dock, transfer). The boat finances in Nautium update automatically.')}</p>
+              <label className="mt-4 block text-xs font-semibold text-muted-foreground">{D('Amount')}</label>
+              <input type="number" inputMode="decimal" min={0} value={payAmount} onChange={e => setPayAmount(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-3 text-base text-foreground" />
+              <div className="mt-3 grid grid-cols-4 gap-2">
+                {([['cash', 'Cash'], ['card', 'Card'], ['transfer', 'Transfer'], ['other', 'Other']] as const).map(([k, label]) => (
+                  <button key={k} type="button" onClick={() => setPayMethod(k)}
+                    className={cn('rounded-xl border px-2 py-2 text-xs font-semibold', payMethod === k ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : 'border-border text-foreground hover:bg-muted')}>{D(label)}</button>
+                ))}
+              </div>
+              <input value={payNote} onChange={e => setPayNote(e.target.value)} placeholder={D('Note (optional)')}
+                className="mt-3 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground" />
+              <div className="mt-5 flex justify-end gap-2">
+                <button type="button" onClick={() => setPayFor(null)} className="rounded-xl px-4 py-2 text-sm font-semibold text-muted-foreground hover:bg-muted">{D('Cancel')}</button>
+                <button type="button" disabled={actionLoading === payFor.id} onClick={saveManualPayment}
+                  className="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">
+                  {actionLoading === payFor.id ? <Loader2 className="h-4 w-4 animate-spin" /> : D('Save payment')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {linkFor && (
+          <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4" onClick={() => setLinkFor(null)}>
+            <div className="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-card p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+              <p className="text-base font-semibold text-foreground">{D('Payment link for the balance')}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{linkFor.r.client_name}{linkFor.r.booking_reference ? ` · ${linkFor.r.booking_reference}` : ''} · {D('Due')} {formatCurrency(balanceLeft(linkFor.r), linkFor.r.currency)}</p>
+              {!linkFor.url && !linkFor.error && (
+                <div className="mt-5 space-y-2">
+                  <button type="button" disabled={!linkFor.r.client_email} onClick={() => makePayLink(linkFor.r, true)}
+                    className="w-full rounded-xl bg-[var(--brand-primary)] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">
+                    {D('Email the link to the guest')}{linkFor.r.client_email ? ` (${linkFor.r.client_email})` : ''}
+                  </button>
+                  <button type="button" onClick={() => makePayLink(linkFor.r, false)}
+                    className="w-full rounded-xl border border-border px-4 py-3 text-sm font-semibold text-foreground hover:bg-muted">{D('Just get the link (to copy or WhatsApp)')}</button>
+                  <p className="text-xs text-muted-foreground">{D('Guests also get it automatically a few days before the trip if something is still due.')}</p>
+                </div>
+              )}
+              {linkFor.error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{linkFor.error}</p>}
+              {linkFor.url && (
+                <div className="mt-4 space-y-3">
+                  {linkFor.emailed && <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700"><Check className="h-4 w-4" /> {D('Emailed to the guest')}</p>}
+                  <div className="break-all rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">{linkFor.url}</div>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => { navigator.clipboard?.writeText(linkFor.url!).catch(() => {}); }}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-border px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted"><Copy className="h-4 w-4" /> {D('Copy')}</button>
+                    <a href={`https://wa.me/${String(linkFor.r.client_phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(`${D('Here is the link to pay the rest of your booking')} ${linkFor.r.booking_reference || ''}: ${linkFor.url}`)}`}
+                      target="_blank" rel="noopener noreferrer"
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#25D366] px-3 py-2.5 text-sm font-semibold text-white"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
+                  </div>
+                </div>
+              )}
+              <div className="mt-4 flex justify-end">
+                <button type="button" onClick={() => setLinkFor(null)} className="rounded-xl px-4 py-2 text-sm font-semibold text-muted-foreground hover:bg-muted">{D('Close')}</button>
+              </div>
+            </div>
           </div>
         )}
 
