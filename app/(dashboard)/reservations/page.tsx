@@ -333,8 +333,8 @@ export default function ReservationsPage() {
                       <th className="px-4 py-3 hidden lg:table-cell">{D("Date")}</th>
                       <th className="px-4 py-3 hidden sm:table-cell">{D("Guests")}</th>
                       <th className="px-4 py-3 text-right">{D("Total")}</th>
-                      <th className="px-4 py-3 text-right">{D("Status")}</th>
-                      <th className="px-4 py-3 text-right">{D("Actions")}</th>
+                      <th className="px-4 py-3 text-right hidden sm:table-cell">{D("Status")}</th>
+                      <th className="px-4 py-3 text-right hidden sm:table-cell">{D("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -348,55 +348,8 @@ export default function ReservationsPage() {
                       const isPublicBooking = r.source === 'public_booking' || r.source === 'public_request';
                       const isTimeTree = r.source === 'timetree';
                       const holdExpiringSoon = isAwaitingPayment && r.expires_at && new Date(r.expires_at).getTime() - Date.now() < 10 * 60 * 1000;
-                      return (
-                        <tr key={r.id} className={cn('border-b border-border transition-colors hover:bg-secondary/30 last:border-0', isExpired && 'opacity-50', isTimeTree && 'border-l-[3px] border-l-purple-500 bg-purple-500/5')}>
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <div>
-                                <p className="font-medium text-foreground">{r.client_name}</p>
-                                {r.booking_reference && <p className="text-xs text-muted-foreground">{r.booking_reference}</p>}
-                              </div>
-                              {isPublicBooking && <Globe className="h-3 w-3 text-[var(--brand-primary)]" />}
-                              {isTimeTree && <span className="inline-flex items-center gap-0.5 rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] font-semibold text-purple-700">{D("External")}</span>}
-                            </div>
-                            {r.client_email && <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1"><Mail className="h-3 w-3" />{r.client_email}</p>}
-                            <p className="mt-1">
-                              {r.reseller?.name
-                                ? <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">{D('Sold by')} {r.reseller.name}</span>
-                                : <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">{D(SOURCE_LABEL[r.source] || 'Other')}</span>}
-                            </p>
-                          </td>
-                          <td className="px-4 py-3 hidden md:table-cell">
-                            <span className="flex items-center gap-1.5 text-muted-foreground"><Anchor className="h-3.5 w-3.5" />{vessel || '—'}</span>
-                          </td>
-                          <td className="px-4 py-3 hidden lg:table-cell text-xs text-muted-foreground">
-                            {d ? d.toLocaleDateString('en-US', { timeZone: r.timezone || undefined, month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
-                            {r.start_at && <p className="text-[10px]">{new Date(r.start_at).toLocaleTimeString('en-US', { timeZone: r.timezone || undefined, hour: '2-digit', minute: '2-digit' })}</p>}
-                          </td>
-                          <td className="px-4 py-3 hidden sm:table-cell text-xs text-muted-foreground">{r.guest_count || '—'}</td>
-                          <td className="px-4 py-3 text-right">
-                            {isTimeTree ? (
-                              <span className="text-xs text-purple-600">
-                                {r.start_at && r.end_at ? `${Math.round((new Date(r.end_at).getTime() - new Date(r.start_at).getTime()) / 3600000)}h` : '—'}
-                              </span>
-                            ) : (
-                              <>
-                                <span className="font-medium text-foreground">{formatCurrency(r.total_amount || 0)}</span>
-                                {r.deposit_amount > 0 && r.deposit_amount < r.total_amount && (
-                                  <p className="text-[10px] text-muted-foreground">Dep: {formatCurrency(r.deposit_amount)}</p>
-                                )}
-                              </>
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold', statusCls)}>
-                              {r.booking_status.replace(/_/g, ' ')}
-                            </span>
-                            {holdExpiringSoon && <p className="text-[10px] text-[#FCD34D] mt-0.5">{D("Expiring soon!")}</p>}
-                            {r.source === 'public_request' && <p className="text-[10px] text-[var(--brand-primary)] mt-0.5">{D("Request")}</p>}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="flex items-center justify-end gap-1">
+                      const actionsEl = (
+                            <div className="flex flex-wrap items-center justify-end gap-1">
                               {isPending && (
                                 <>
                                   <Button size="sm" variant="outline" onClick={() => approveRequest(r.id)} disabled={actionLoading === r.id}
@@ -450,7 +403,69 @@ export default function ReservationsPage() {
                                 </Button>
                               )}
                             </div>
+                      );
+                      const tz = r.timezone || undefined;
+                      const timeRange = r.start_at
+                        ? new Date(r.start_at).toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }) + (r.end_at ? ' – ' + new Date(r.end_at).toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }) : '')
+                        : null;
+                      return (
+                        <tr key={r.id} className={cn('border-b border-border transition-colors hover:bg-secondary/30 last:border-0', isExpired && 'opacity-50', isTimeTree && 'border-l-[3px] border-l-purple-500 bg-purple-500/5')}>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <div>
+                                <p className="font-medium text-foreground">{r.client_name}</p>
+                                {r.booking_reference && <p className="text-xs text-muted-foreground">{r.booking_reference}</p>}
+                              </div>
+                              {isPublicBooking && <Globe className="h-3 w-3 text-[var(--brand-primary)]" />}
+                              {isTimeTree && <span className="inline-flex items-center gap-0.5 rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] font-semibold text-purple-700">{D("External")}</span>}
+                            </div>
+                            {r.client_email && <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1"><Mail className="h-3 w-3" />{r.client_email}</p>}
+                            <p className="mt-1">
+                              {r.reseller?.name
+                                ? <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">{D('Sold by')} {r.reseller.name}</span>
+                                : <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">{D(SOURCE_LABEL[r.source] || 'Other')}</span>}
+                            </p>
+                            {/* Boat, day and time: the columns for them only fit on wider screens */}
+                            <div className="lg:hidden mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-medium text-foreground/80">
+                              <span className="md:hidden inline-flex items-center gap-1"><Anchor className="h-3 w-3" />{vessel || '—'}</span>
+                              {d && <span className="inline-flex items-center gap-1"><CalendarDays className="h-3 w-3" />{d.toLocaleDateString('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric' })}{timeRange ? ` · ${timeRange}` : ''}</span>}
+                            </div>
+                            <div className="sm:hidden mt-2 flex flex-wrap items-center gap-2">
+                              <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold', statusCls)}>{r.booking_status.replace(/_/g, ' ')}</span>
+                              {holdExpiringSoon && <span className="text-[10px] text-[#FCD34D]">{D("Expiring soon!")}</span>}
+                              <div className="[&>div]:justify-start">{actionsEl}</div>
+                            </div>
                           </td>
+                          <td className="px-4 py-3 hidden md:table-cell">
+                            <span className="flex items-center gap-1.5 text-muted-foreground"><Anchor className="h-3.5 w-3.5" />{vessel || '—'}</span>
+                          </td>
+                          <td className="px-4 py-3 hidden lg:table-cell text-xs text-muted-foreground">
+                            {d ? d.toLocaleDateString('en-US', { timeZone: r.timezone || undefined, month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
+                            {timeRange && <p className="text-[10px]">{timeRange}</p>}
+                          </td>
+                          <td className="px-4 py-3 hidden sm:table-cell text-xs text-muted-foreground">{r.guest_count || '—'}</td>
+                          <td className="px-4 py-3 text-right">
+                            {isTimeTree ? (
+                              <span className="text-xs text-purple-600">
+                                {r.start_at && r.end_at ? `${Math.round((new Date(r.end_at).getTime() - new Date(r.start_at).getTime()) / 3600000)}h` : '—'}
+                              </span>
+                            ) : (
+                              <>
+                                <span className="font-medium text-foreground">{formatCurrency(r.total_amount || 0)}</span>
+                                {r.deposit_amount > 0 && r.deposit_amount < r.total_amount && (
+                                  <p className="text-[10px] text-muted-foreground">Dep: {formatCurrency(r.deposit_amount)}</p>
+                                )}
+                              </>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right hidden sm:table-cell">
+                            <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold', statusCls)}>
+                              {r.booking_status.replace(/_/g, ' ')}
+                            </span>
+                            {holdExpiringSoon && <p className="text-[10px] text-[#FCD34D] mt-0.5">{D("Expiring soon!")}</p>}
+                            {r.source === 'public_request' && <p className="text-[10px] text-[var(--brand-primary)] mt-0.5">{D("Request")}</p>}
+                          </td>
+                          <td className="px-4 py-3 text-right hidden sm:table-cell">{actionsEl}</td>
                         </tr>
                       );
                     })}
