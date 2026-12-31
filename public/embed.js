@@ -1,16 +1,27 @@
 /*!
  * OPERAN booking pop-up. Paste once on the operator's website:
  *   <script src="https://operan.io/embed.js" async></script>
+ *   (or, Nautium-branded: <script src="https://book.nautium.app/embed.js" async></script>)
  * Then any link to an Operan booking page opens in a pop-up over the site:
  *   <a href="https://operan.io/r/BUSINESS/BOAT">Book now</a>   → that boat
  *   <a href="https://operan.io/r/BUSINESS">Book now</a>        → all boats
+ * Links on book.nautium.app work the same and open the pop-up on that domain.
  * Optional: data-operan-lang="es" on the link (or <html lang="es">) for Spanish.
  */
 (function () {
   if (window.__operanEmbed) return;
   window.__operanEmbed = true;
 
+  // Booking hosts we open in the pop-up. The pop-up loads from the same host as the link,
+  // so Nautium Bookings links (book.nautium.app) stay Nautium-branded.
+  var HOSTS = ['operan.io', 'www.operan.io', 'book.nautium.app'];
+  var ORIGINS = HOSTS.map(function (h) { return 'https://' + h; });
+  // Default host (used by data-operan buttons and OperanBooking.open): the host this script was loaded from.
   var ORIGIN = 'https://operan.io';
+  try {
+    var me = document.currentScript && new URL(document.currentScript.src);
+    if (me && HOSTS.indexOf(me.hostname) !== -1) ORIGIN = 'https://' + me.hostname;
+  } catch (e) { /* keep operan.io */ }
   var overlay = null;
   var lastFocus = null;
 
@@ -24,9 +35,9 @@
   function parse(href) {
     try {
       var u = new URL(href, window.location.href);
-      if (!/(^|\.)operan\.io$/.test(u.hostname) && u.origin !== ORIGIN) return null;
+      if (HOSTS.indexOf(u.hostname) === -1 && u.origin !== ORIGIN) return null;
       var p = u.pathname.split('/').filter(Boolean);
-      if ((p[0] === 'r' || p[0] === 'booking') && p[1]) return { business: p[1], boat: p[2] || null };
+      if ((p[0] === 'r' || p[0] === 'booking') && p[1]) return { business: p[1], boat: p[2] || null, origin: u.origin.replace('://www.', '://') };
     } catch (e) { /* not a URL */ }
     return null;
   }
@@ -45,7 +56,7 @@
     var path = target.boat
       ? '/booking/' + encodeURIComponent(target.business) + '/' + encodeURIComponent(target.boat)
       : '/r/' + encodeURIComponent(target.business);
-    var src = ORIGIN + path + '?embed=1&popup=1' + (lang ? '&lang=' + lang : '');
+    var src = (target.origin || ORIGIN) + path + '?embed=1&popup=1' + (lang ? '&lang=' + lang : '');
 
     overlay = document.createElement('div');
     overlay.setAttribute('role', 'dialog');
@@ -97,9 +108,9 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
 
   window.addEventListener('message', function (e) {
-    if (e.origin !== ORIGIN || !e.data || e.data.source !== 'operan-embed') return;
+    if (ORIGINS.indexOf(e.origin) === -1 || !e.data || e.data.source !== 'operan-embed') return;
     if (e.data.type === 'OPERAN_EMBED_CLOSE') close();
   });
 
-  window.OperanBooking = { open: function (business, boat, lang) { open({ business: business, boat: boat || null }, lang || ''); }, close: close };
+  window.OperanBooking = { open: function (business, boat, lang) { open({ business: business, boat: boat || null, origin: ORIGIN }, lang || ''); }, close: close };
 })();

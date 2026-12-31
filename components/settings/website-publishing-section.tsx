@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { buildTenantUrl } from '@/lib/utils';
+import { buildTenantUrl, getAppUrl, NAUTIUM_BOOKING_URL } from '@/lib/utils';
 
 export function WebsitePublishingSection({ tenantSlug }: { tenantSlug: string }) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export function WebsitePublishingSection({ tenantSlug }: { tenantSlug: string })
   style="border:none;width:100%;min-height:600px;"
 ></iframe>`;
 
-  const popupScript = `<script src="https://operan.io/embed.js" async></script>`;
+  const popupScript = `<script src="${getAppUrl() === NAUTIUM_BOOKING_URL ? NAUTIUM_BOOKING_URL : 'https://operan.io'}/embed.js" async></script>`;
   const popupButton = `<a href="${catalogUrl}">Book now</a>`;
 
   return (
