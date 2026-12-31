@@ -81,6 +81,8 @@ const ES: Record<string, string> = {
   'Charter Your Perfect Day on the Water': 'Tu día perfecto en el mar',
   'Browse our fleet and book your next adventure in minutes.': 'Elige tu barco y reserva tu próxima aventura en minutos.',
   'Available Charters': 'Salidas disponibles',
+  'All locations': 'Todas',
+  'Location': 'Ubicación',
   'Business not found': 'Negocio no encontrado',
   "The page you're looking for doesn't exist.": 'La página que buscas no existe.',
   'Not found': 'No encontrado',

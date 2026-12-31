@@ -36,6 +36,33 @@ type Listing = {
   is_active: boolean; currency: string;
 };
 
+// Area = the part of the location before the first comma ("La Paz, Marina Costa Baja" → "La Paz").
+function areaOf(location: string | null): string {
+  return (location || '').split(',')[0].trim();
+}
+function areaKey(area: string): string {
+  return area.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+function LocationSelector({ areas, selected, onSelect, accent }: { areas: string[]; selected: string; onSelect: (a: string) => void; accent: string }) {
+  const options = ['', ...areas];
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-2" role="tablist" aria-label={T('Location')}>
+      <MapPin className="h-4 w-4" style={{ color: accent }} />
+      {options.map(a => {
+        const on = selected === a;
+        return (
+          <button key={a || 'all'} type="button" role="tab" aria-selected={on} onClick={() => onSelect(a)}
+            className="rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors"
+            style={on ? { backgroundColor: accent, borderColor: accent, color: '#fff' } : { borderColor: `${accent}40`, color: accent, backgroundColor: 'transparent' }}>
+            {a || T('All locations')}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 type PricingOption = {
   listing_id: string; base_price: number; is_active: boolean;
 };
@@ -49,11 +76,13 @@ export default function TenantLandingPage() {
 }
 
 function TenantLandingPageInner() {
-  useBookingLang(); // re-render on EN/ES switch
+  const lang = useBookingLang(); // re-render on EN/ES switch
   const params = useParams();
   const slug = params.tenantSlug as string;
   const searchParams = useSearchParams();
   const isEmbed = searchParams.get('embed') === '1';
+  const isPopup = isEmbed && searchParams.get('popup') === '1';
+  const [area, setArea] = useState<string | null>(null);
   const [tenant, setTenant] = useState<Tenant | null>(null);
   const [listings, setListings] = useState<Listing[]>([]);
   const [listingPrices, setListingPrices] = useState<Record<string, number>>({});
@@ -135,6 +164,15 @@ function TenantLandingPageInner() {
     );
   }
 
+  const areas = Array.from(new Set(listings.map(l => areaOf(l.location)).filter(Boolean)));
+  const showAreas = areas.length > 1;
+  const wanted = searchParams.get('location');
+  const selectedArea = !showAreas ? '' : area !== null ? area : (wanted ? areas.find(a => areaKey(a) === areaKey(wanted)) || '' : '');
+  const shown = selectedArea ? listings.filter(l => areaOf(l.location) === selectedArea) : listings;
+  const boatHref = (boatSlug: string) => isPopup
+    ? `/booking/${slug}/${boatSlug}?embed=1&popup=1&lang=${lang}`
+    : `/r/${slug}/${boatSlug}`;
+
   const primary = tenant.primary_color || '#0d9488';
   const secondary = tenant.secondary_color || '#0f766e';
   const whatsappNumber = tenant.phone?.replace(/\D/g, '') || null;
@@ -166,6 +204,7 @@ function TenantLandingPageInner() {
           </div>
         )}
         <main className="px-4 py-4">
+          {showAreas && <LocationSelector areas={areas} selected={selectedArea} onSelect={setArea} accent={embedAccent} />}
           {listings.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 rounded-xl border py-12" style={{ borderColor: `${embedAccent}20`, backgroundColor: embedCardBg }}>
               <Ship className="h-8 w-8" style={{ color: `${embedAccent}60` }} />
@@ -173,11 +212,11 @@ function TenantLandingPageInner() {
             </div>
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {listings.map((boat) => {
+              {shown.map((boat) => {
                 const photoIdx = getPhotoIndex(boat.id, boat.photos.length);
                 const lowestPrice = listingPrices[boat.id];
                 return (
-                  <a key={boat.id} href={`/r/${slug}/${boat.slug}`} target="_blank" rel="noopener noreferrer" className="group flex flex-col overflow-hidden rounded-2xl shadow-sm transition-all hover:shadow-lg" style={{ backgroundColor: embedCardBg || '#ffffff', border: `1px solid ${embedAccent}20` }}>
+                  <a key={boat.id} href={boatHref(boat.slug)} {...(isPopup ? {} : { target: '_blank', rel: 'noopener noreferrer' })} className="group flex flex-col overflow-hidden rounded-2xl shadow-sm transition-all hover:shadow-lg" style={{ backgroundColor: embedCardBg || '#ffffff', border: `1px solid ${embedAccent}20` }}>
                     <div className="relative h-56 overflow-hidden">
                       {boat.photos.length > 0 ? (
                         <img src={boat.photos[photoIdx]} alt={boat.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
@@ -269,8 +308,9 @@ function TenantLandingPageInner() {
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="mb-8">
           <div className="flex items-center justify-between gap-3"><h2 className="text-2xl font-bold text-foreground">{T("Available Charters")}</h2><BookingLanguageToggle /></div>
-          {!loading && !error && <p className="mt-1 text-sm text-muted-foreground">{listings.length} {listings.length === 1 ? 'option' : 'options'} available</p>}
+          {!loading && !error && <p className="mt-1 text-sm text-muted-foreground">{shown.length} {shown.length === 1 ? 'option' : 'options'} available</p>}
         </div>
+        {showAreas && <LocationSelector areas={areas} selected={selectedArea} onSelect={setArea} accent={primary} />}
         {listings.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-card py-20 shadow-sm">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary"><Ship className="h-8 w-8 text-muted-foreground" /></div>
@@ -278,7 +318,7 @@ function TenantLandingPageInner() {
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {listings.map((boat) => {
+            {shown.map((boat) => {
               const photoIdx = getPhotoIndex(boat.id, boat.photos.length);
               const lowestPrice = listingPrices[boat.id];
               return (

@@ -37,7 +37,7 @@
       var u = new URL(href, window.location.href);
       if (HOSTS.indexOf(u.hostname) === -1 && u.origin !== ORIGIN) return null;
       var p = u.pathname.split('/').filter(Boolean);
-      if ((p[0] === 'r' || p[0] === 'booking') && p[1]) return { business: p[1], boat: p[2] || null, origin: u.origin.replace('://www.', '://') };
+      if ((p[0] === 'r' || p[0] === 'booking') && p[1]) return { business: p[1], boat: p[2] || null, origin: u.origin.replace('://www.', '://'), location: u.searchParams.get('location') || '' };
     } catch (e) { /* not a URL */ }
     return null;
   }
@@ -56,7 +56,7 @@
     var path = target.boat
       ? '/booking/' + encodeURIComponent(target.business) + '/' + encodeURIComponent(target.boat)
       : '/r/' + encodeURIComponent(target.business);
-    var src = (target.origin || ORIGIN) + path + '?embed=1&popup=1' + (lang ? '&lang=' + lang : '');
+    var src = (target.origin || ORIGIN) + path + '?embed=1&popup=1' + (lang ? '&lang=' + lang : '') + (target.location && !target.boat ? '&location=' + encodeURIComponent(target.location) : '');
 
     overlay = document.createElement('div');
     overlay.setAttribute('role', 'dialog');
